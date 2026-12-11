@@ -45,7 +45,12 @@ const pageStructuredData = structuredData ?? {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://xrayman0127-bit.github.io/social-preview.png.png" />
+    <meta property="og:image:width" content="1536" />
+    <meta property="og:image:height" content="584" />
+    <meta property="og:image:alt" content="أصدقاء القراءة - مجتمع قرّاء وكتب" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://xrayman0127-bit.github.io/social-preview.png.png" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script type="application/ld+json" set:html={JSON.stringify(pageStructuredData).replace(/</g, "\\u003c")} />
