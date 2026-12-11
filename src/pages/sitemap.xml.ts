@@ -22,15 +22,11 @@ export const GET: APIRoute = async () => {
     ...staticPaths.map((path) => ({ loc: new URL(path, site).href })),
     ...posts.map((post) => ({
       loc: new URL(`/posts/${post.id}/`, site).href,
-      lastmod: post.data.pubDate.toISOString(),
     })),
   ];
 
   const entries = urls
-    .map(({ loc, lastmod }) => {
-      const lastmodTag = lastmod ? `<lastmod>${lastmod}</lastmod>` : "";
-      return `<url><loc>${loc}</loc>${lastmodTag}</url>`;
-    })
+    .map(({ loc }) => `<url><loc>${loc}</loc></url>`)
     .join("");
 
   return new Response(
