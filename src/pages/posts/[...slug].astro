@@ -32,7 +32,31 @@ const sectionLabels = {
 };
 ---
 
-<BaseLayout title={`${post.data.title} | أصدقاء القراءة`} description={post.data.description}>
+<BaseLayout
+  title={`${post.data.title} | أصدقاء القراءة`}
+  description={post.data.description}
+  structuredData={{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.data.title,
+    description: post.data.description,
+    datePublished: post.data.pubDate.toISOString(),
+    inLanguage: "ar",
+    articleSection: sectionNames[post.data.section],
+    keywords: post.data.tags,
+    mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href,
+    publisher: {
+      "@type": "Organization",
+      name: "أصدقاء القراءة",
+      url: Astro.site?.href,
+    },
+    author: {
+      "@type": "Organization",
+      name: "أصدقاء القراءة",
+    },
+    ...(post.data.book ? { about: { "@type": "Book", name: post.data.book, author: post.data.bookAuthor } } : {}),
+  }}
+>
   <article class="article container">
     <a class="back-link" href={`${basePath}sections/${post.data.section}/`}>← {sectionNames[post.data.section]}</a>
     <header class="article-header">
