@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xrayman0127-bit.github.io/sitemap.xml
