@@ -36,6 +36,7 @@ const sectionLabels = {
         <div class="search-controls">
           <input id="post-search-input" type="search" placeholder="اكتب عنوان كتاب أو اسم مؤلف..." autocomplete="off" data-post-search aria-describedby="post-search-count" />
           <button type="submit" class="search-button">بحث</button>
+          <button type="button" class="search-clear" data-search-clear aria-label="مسح البحث">مسح</button>
         </div>
         <p id="post-search-count" class="search-count" aria-live="polite">يعرض جميع المشاركات ({posts.length})</p>
       </form>
@@ -133,8 +134,8 @@ const sectionLabels = {
       .replace(/[\u064B-\u065F\u0670]/g, "")
       .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").trim();
 
-  searchForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
+  const searchClear = document.querySelector<HTMLButtonElement>("[data-search-clear]");
+  const runPostSearch = () => {
     if (!searchInput) return;
     const query = normalizeSearchText(searchInput.value);
     let visibleCount = 0;
@@ -147,7 +148,26 @@ const sectionLabels = {
       ? `نتائج البحث: ${visibleCount} من أصل ${postCards.length}`
       : `يعرض جميع المشاركات (${postCards.length})`;
     if (searchEmpty) searchEmpty.hidden = visibleCount > 0;
+  };
+  searchForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runPostSearch();
   });
+  searchInput?.addEventListener("input", runPostSearch);
+  searchClear?.addEventListener("click", () => {
+    if (!searchInput) return;
+    searchInput.value = "";
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tag");
+    window.history.replaceState({}, "", url);
+    runPostSearch();
+    searchInput.focus();
+  });
+  const initialTag = new URLSearchParams(window.location.search).get("tag");
+  if (initialTag && searchInput) {
+    searchInput.value = initialTag;
+    runPostSearch();
+  }
 </script>
 
 <style>
@@ -171,6 +191,8 @@ const sectionLabels = {
   .search-controls { display: flex; gap: 10px; }
   .post-search input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 15px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; background: var(--surface); color: var(--text-main); }
   .post-search input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+  .search-clear { min-height: 48px; padding: 9px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text-muted); font: inherit; font-size: .86rem; cursor: pointer; transition: border-color 160ms ease, color 160ms ease; }
+  .search-clear:hover, .search-clear:focus-visible { border-color: var(--primary); color: var(--primary); outline: none; }
   .search-button { min-width: 82px; min-height: 48px; padding: 10px 20px; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; cursor: pointer; }
   .search-count { margin: 7px 0 0; color: var(--text-muted); font-size: .82rem; }
   .posts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
