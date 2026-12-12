@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SECTIONS } from "../content/config";
+import { readingEvents } from "../data/reading-events";
 
 const sectionNames = {
   reviews: "مراجعات الكتب",
@@ -31,6 +32,9 @@ const sectionCounts = Object.fromEntries(
     publishedPosts.filter((post) => post.data.section === section.id).length,
   ]),
 );
+const nextEvent = readingEvents
+  .filter((event) => event.status === "upcoming")
+  .sort((a, b) => a.date.localeCompare(b.date))[0];
 ---
 
 <BaseLayout>
@@ -192,10 +196,22 @@ const sectionCounts = Object.fromEntries(
     >شارك مراجعتك</a>
   </section>
 
-  <section class="container next-event" aria-labelledby="next-event-title">
-    <div><span class="eyebrow">لقاؤنا القادم · الجمعة 18 ديسمبر 2026</span><h2 id="next-event-title">نقاش كتاب «مراقي الوعي»</h2><p>مناقشة أول عشرة فصول في معهد الرؤية، محلية فوربرنقا. الوقت يُعلن لاحقاً.</p></div>
-    <a class="button button-secondary" href={`${basePath}events/`}>تفاصيل اللقاء</a>
-  </section>
+  {nextEvent && (
+    <section class="container next-event" aria-labelledby="next-event-title">
+      <div class="next-event-copy">
+        <span class="eyebrow">لقاؤنا القادم · {nextEvent.dateLabel}</span>
+        <h2 id="next-event-title">{nextEvent.title}</h2>
+        <p>{nextEvent.description}</p>
+        <dl class="next-event-details">
+          <div><dt>الكتاب</dt><dd>{nextEvent.bookTitle}</dd></div>
+          <div><dt>محاور النقاش</dt><dd>{nextEvent.discussionScope}</dd></div>
+          <div><dt>المكان</dt><dd>{nextEvent.venue} – {nextEvent.location}</dd></div>
+          <div><dt>الوقت</dt><dd>{nextEvent.timeLabel}</dd></div>
+        </dl>
+      </div>
+      <a class="button button-secondary" href={`${basePath}events/`}>تفاصيل اللقاء</a>
+    </section>
+  )}
 
   <section class="container reading-meetup" aria-labelledby="reading-meetup-title">
     <div class="meetup-copy">
@@ -405,10 +421,15 @@ const sectionCounts = Object.fromEntries(
   .meetup-copy p { margin: 0; color: var(--text-muted); line-height: 1.85; }
   .social-community { margin-bottom: 76px; }
   .next-event { display:flex; align-items:center; justify-content:space-between; gap:22px; margin-top:28px; padding:clamp(20px,3vw,30px); border:1px solid var(--border); border-inline-start:4px solid var(--accent); border-radius:var(--radius); background:var(--surface); }
+  .next-event-copy { min-width:0; flex:1; }
   .next-event h2 { margin:5px 0 6px; font-size:clamp(1.2rem,2.7vw,1.65rem); }
-  .next-event p { margin:0; color:var(--text-muted); line-height:1.9; }
+  .next-event-copy > p { margin:0; color:var(--text-muted); line-height:1.9; }
+  .next-event-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; margin:16px 0 0; padding-top:14px; border-top:1px solid var(--border); }
+  .next-event-details div { min-width:0; }
+  .next-event-details dt { color:var(--accent); font-size:.78rem; font-weight:700; }
+  .next-event-details dd { margin:3px 0 0; color:var(--text-main); line-height:1.8; }
   .next-event .button { flex-shrink:0; }
-  @media(max-width:760px) { .next-event { align-items:stretch; flex-direction:column; } .next-event .button { align-self:flex-start; } }
+  @media(max-width:760px) { .next-event { align-items:stretch; flex-direction:column; } .next-event-details { grid-template-columns:1fr; } .next-event .button { align-self:flex-start; } }
   .social-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .social-card {
     display: flex;
