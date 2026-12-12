@@ -20,7 +20,7 @@ export const readingEvents: ReadingEvent[] = [
     title: "نقاش كتاب مراقي الوعي",
     date: "2026-12-18",
     dateLabel: "الجمعة 18 ديسمبر 2026",
-    timeLabel: "يُعلن لاحقاً",
+    timeLabel: "الساعة 8:00 صباحاً",
     bookTitle: "مراقي الوعي",
     discussionScope: "مناقشة أول عشرة فصول من الكتاب",
     venue: "معهد الرؤية",
