@@ -119,6 +119,10 @@ const sectionLabels = {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.6 8.6 0 0 1-12.7 7.5L3 20.5l1.3-4.6A8.6 8.6 0 1 1 20.5 11.8Z" /><path d="M8.2 7.8c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .4-.2 1.2-.7 1.6-.5.5-1.2.7-2 .5-1-.2-2.3-.8-3.7-2-1.2-1.1-2-2.4-2.3-3.4-.3-.9 0-1.7.5-2.2Z" /></svg>
           <span>مشاركة عبر واتساب</span>
         </a>
+        <button class="copy-link" type="button" data-copy-link={articleUrl} aria-label="نسخ رابط المقال">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
+          <span data-copy-link-label>نسخ الرابط</span>
+        </button>
       </div>
     </header>
     <div class="article-content"><Content /></div>
@@ -131,6 +135,22 @@ const sectionLabels = {
     const backToTopButton = document.querySelector("[data-back-to-top]");
     const article = document.querySelector(".article");
     const readingProgress = document.querySelector("[data-reading-progress]");
+    const copyLinkButton = document.querySelector("[data-copy-link]");
+    const copyLinkLabel = copyLinkButton?.querySelector("[data-copy-link-label]");
+    copyLinkButton?.addEventListener("click", async () => {
+      const articleUrl = copyLinkButton.getAttribute("data-copy-link");
+      if (!articleUrl || !navigator.clipboard?.writeText) {
+        if (copyLinkLabel) copyLinkLabel.textContent = "تعذّر النسخ";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(articleUrl);
+        if (copyLinkLabel) copyLinkLabel.textContent = "تم نسخ الرابط";
+        copyLinkButton.setAttribute("aria-label", "تم نسخ رابط المقال");
+      } catch {
+        if (copyLinkLabel) copyLinkLabel.textContent = "تعذّر النسخ";
+      }
+    });
     const updateScrollIndicators = () => {
       backToTopButton?.classList.toggle("is-visible", window.scrollY > 360);
       if (!article || !readingProgress) return;
@@ -187,6 +207,9 @@ const sectionLabels = {
   .whatsapp-share { display: inline-flex; min-height: 42px; align-items: center; gap: 9px; padding: 8px 15px; border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--border)); border-radius: 999px; color: var(--primary); font-size: .88rem; font-weight: 600; text-decoration: none; transition: background-color 160ms ease, border-color 160ms ease; }
   .whatsapp-share:hover, .whatsapp-share:focus-visible { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--surface)); outline: none; }
   .whatsapp-share svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .copy-link { display: inline-flex; min-height: 42px; align-items: center; gap: 9px; padding: 8px 15px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-main); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+  .copy-link:hover, .copy-link:focus-visible { border-color: var(--accent); background: var(--surface); outline: none; }
+  .copy-link svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .article-content { max-width: 760px; margin-inline: auto; padding-top: 30px; font-size: 1.06rem; line-height: 2.05; }
   .article-content :global(p) { margin-block: 0 1.35em; }
   .article-content :global(h2), .article-content :global(h3) { color: var(--text-main); font-weight: 700; line-height: 1.6; }
