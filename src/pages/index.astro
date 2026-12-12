@@ -142,6 +142,15 @@ const sectionCounts = Object.fromEntries(
     </div>
   </section>
 
+  <section class="container community-directory" aria-labelledby="community-directory-title">
+    <div class="directory-copy">
+      <span class="eyebrow">وجوه وحكايات من مجتمعنا</span>
+      <h2 id="community-directory-title">أصدقاء يصنعون أثر القراءة</h2>
+      <p>تعرّف إلى القرّاء والمراجعين والمساهمين الذين اختاروا التعريف بأنفسهم ومشاركة دورهم في إثراء المجتمع.</p>
+    </div>
+    <a class="button button-secondary" href={`${basePath}community/`}>تعرّف إلى أعضاء المجتمع</a>
+  </section>
+
   {latestPosts.length > 0 && (
     <section class="section-block latest-block">
       <div class="container">
@@ -421,6 +430,22 @@ const sectionCounts = Object.fromEntries(
     transition: background-color 160ms ease, border-color 160ms ease;
   }
   .social-card:hover .social-link, .social-link:focus-visible { border-color: var(--primary); background: var(--bg); }
+  .community-directory {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    margin-block: 10px 42px;
+    padding: clamp(22px, 4vw, 34px);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--accent);
+    border-radius: var(--radius);
+    background: linear-gradient(125deg, var(--surface), var(--bg));
+  }
+  .directory-copy { min-width: 0; }
+  .directory-copy h2 { margin: 5px 0 7px; font-size: clamp(1.2rem, 2.7vw, 1.65rem); }
+  .directory-copy p { margin: 0; color: var(--text-muted); line-height: 1.9; }
+  .community-directory .button { flex-shrink: 0; }
   .latest-block { padding-top: 22px; }
   .latest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .latest-card { display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -436,7 +461,8 @@ const sectionCounts = Object.fromEntries(
     .featured-copy > p { font-size: .84rem; }
     .featured-meta { gap: 5px 9px; font-size: .72rem; }
     .featured-copy .button { min-height: 40px; padding: 8px 14px; font-size: .84rem; }
-    .reading-meetup { align-items: stretch; flex-direction: column; }
+    .community-directory, .reading-meetup { align-items: stretch; flex-direction: column; }
+    .community-directory .button { align-self: flex-start; }
     .reading-meetup .button { align-self: flex-start; }
     .social-grid, .latest-grid { grid-template-columns: 1fr; }
     .search-results { grid-template-columns: 1fr; }
