@@ -192,6 +192,11 @@ const sectionCounts = Object.fromEntries(
     >شارك مراجعتك</a>
   </section>
 
+  <section class="container next-event" aria-labelledby="next-event-title">
+    <div><span class="eyebrow">لقاؤنا القادم · الجمعة 18 ديسمبر 2026</span><h2 id="next-event-title">نقاش كتاب «مراقي الوعي»</h2><p>مناقشة أول عشرة فصول في معهد الرؤية، محلية فوربرنقا. الوقت يُعلن لاحقاً.</p></div>
+    <a class="button button-secondary" href={`${basePath}events/`}>تفاصيل اللقاء</a>
+  </section>
+
   <section class="container reading-meetup" aria-labelledby="reading-meetup-title">
     <div class="meetup-copy">
       <span class="eyebrow">لقاء أسبوعي</span>
@@ -399,6 +404,11 @@ const sectionCounts = Object.fromEntries(
   .meetup-copy h2 { margin: 5px 0 7px; font-size: clamp(1.15rem, 2.5vw, 1.5rem); }
   .meetup-copy p { margin: 0; color: var(--text-muted); line-height: 1.85; }
   .social-community { margin-bottom: 76px; }
+  .next-event { display:flex; align-items:center; justify-content:space-between; gap:22px; margin-top:28px; padding:clamp(20px,3vw,30px); border:1px solid var(--border); border-inline-start:4px solid var(--accent); border-radius:var(--radius); background:var(--surface); }
+  .next-event h2 { margin:5px 0 6px; font-size:clamp(1.2rem,2.7vw,1.65rem); }
+  .next-event p { margin:0; color:var(--text-muted); line-height:1.9; }
+  .next-event .button { flex-shrink:0; }
+  @media(max-width:760px) { .next-event { align-items:stretch; flex-direction:column; } .next-event .button { align-self:flex-start; } }
   .social-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .social-card {
     display: flex;

@@ -13,6 +13,7 @@ export const GET: APIRoute = async () => {
     "/book-of-the-month/",
     "/reading-challenge/",
     "/reading-archive/",
+    "/events/",
     "/community/",
     "/contact/",
     "/contributions/",

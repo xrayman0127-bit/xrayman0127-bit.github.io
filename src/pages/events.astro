@@ -1,0 +1,62 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { readingEvents } from "../data/reading-events";
+
+const basePath = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const upcomingEvents = readingEvents.filter((event) => event.status === "upcoming");
+const pastEvents = readingEvents.filter((event) => event.status === "past");
+---
+<BaseLayout title="الفعاليات واللقاءات | أصدقاء القراءة" description="تابع لقاءات أصدقاء القراءة والفعاليات القرائية القادمة، ومواعيد النقاش وأماكن انعقادها.">
+  <section class="events-hero"><div class="container"><a class="back-link" href={basePath}>الرئيسية</a><span class="eyebrow">نلتقي حول الكتب</span><h1>الفعاليات واللقاءات</h1><p>مساحة تجمع مواعيد لقاءاتنا القرائية وموضوعاتها وأماكن انعقادها، لنظل على موعد مع الحوار والمعرفة.</p></div></section>
+  <section class="container events-page">
+    <div class="section-heading"><div><span class="eyebrow">على موعد قريب</span><h2>اللقاءات القادمة</h2><p>تفاصيل لقاءات أصدقاء القراءة القادمة.</p></div></div>
+    {upcomingEvents.length > 0 ? <div class="events-grid">{upcomingEvents.map((event) => <article class="event-card">
+      <div class="event-date"><span class="date-day">{event.dateLabel}</span><span class="event-status">لقاء قادم</span></div>
+      <div class="event-content"><span class="eyebrow">نقاش قرائي</span><h2>{event.title}</h2><p class="event-description">{event.description}</p>
+        <dl class="event-details"><div><dt>الكتاب</dt><dd>{event.bookTitle}</dd></div><div><dt>محاور النقاش</dt><dd>{event.discussionScope}</dd></div><div><dt>المكان</dt><dd>{event.venue} – {event.location}</dd></div><div><dt>الوقت</dt><dd>{event.timeLabel}</dd></div></dl>
+        {event.discussionUrl && <a class="button button-primary" href={event.discussionUrl} target="_blank" rel="noopener noreferrer">تابع تفاصيل اللقاء عبر واتساب</a>}
+      </div></article>)}</div> : <div class="empty-card"><span class="empty-symbol" aria-hidden="true">✦</span><h2>لا توجد لقاءات معلنة حالياً</h2><p>سنعلن هنا عن موعد اللقاء القادم وتفاصيله فور اعتمادها.</p></div>}
+    <section class="events-note"><h2>لقاءاتنا مساحة للحوار</h2><p>نرحب باختلاف الآراء والانطباعات، ونمنح كل قارئ فرصة للمشاركة والاستماع. تابع مجموعة النقاش لمعرفة أي تحديثات تطرأ على مواعيد اللقاءات.</p><a class="text-link" href="https://chat.whatsapp.com/HAhE5mrTyzE40LdYi8Ag6o?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">مجموعة النقاش على واتساب ←</a></section>
+    {pastEvents.length > 0 && <section class="past-events"><div class="section-heading"><div><span class="eyebrow">ذاكرة لقاءاتنا</span><h2>لقاءات سابقة</h2></div></div><div class="events-grid">{pastEvents.map((event) => <article class="past-card"><span class="event-status">لقاء سابق</span><h3>{event.title}</h3><p>{event.dateLabel} · {event.venue} – {event.location}</p><p>{event.discussionScope}</p></article>)}</div></section>}
+  </section>
+</BaseLayout>
+<style>
+.events-hero{padding-block:clamp(48px,8vw,78px);background:radial-gradient(ellipse at 82% 15%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--surface))}
+.events-hero h1{margin:8px 0;font-size:clamp(2rem,5vw,3.2rem)}
+.events-hero p{max-width:700px;margin:0;color:var(--text-muted);font-size:1.05rem;line-height:2}
+.back-link{display:inline-block;margin-bottom:22px;color:var(--text-muted);font-size:.84rem}
+.events-page{padding-block:42px 78px}
+.section-heading{margin-bottom:22px}
+.section-heading h2{margin:5px 0;font-size:clamp(1.35rem,3vw,1.8rem)}
+.section-heading p{margin:0;color:var(--text-muted)}
+.events-grid{display:grid;grid-template-columns:1fr;gap:18px}
+.event-card,.past-card,.events-note,.empty-card{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.event-card{display:grid;grid-template-columns:minmax(150px,.34fr) minmax(0,1fr);overflow:hidden}
+.event-date{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:clamp(18px,3vw,28px);background:linear-gradient(145deg,var(--surface-alt),var(--surface));border-inline-end:1px solid var(--border)}
+.date-day{color:var(--text-main);font-size:1.15rem;font-weight:700;line-height:1.8}
+.event-status{display:inline-flex;align-self:flex-start;padding:4px 11px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));border-radius:999px;color:var(--accent);font-size:.78rem;font-weight:700}
+.event-content{min-width:0;padding:clamp(20px,4vw,34px)}
+.event-content h2{margin:5px 0 8px;font-size:clamp(1.3rem,3vw,1.75rem)}
+.event-description{margin:0;color:var(--text-muted);line-height:1.9}
+.event-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:22px 0;padding:18px 0;border-block:1px solid var(--border)}
+.event-details div{min-width:0}
+.event-details dt{color:var(--accent);font-size:.8rem;font-weight:700}
+.event-details dd{margin:3px 0 0;color:var(--text-main);line-height:1.8}
+.button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:9px 18px;border:1px solid var(--primary);border-radius:999px;font-weight:700}
+.button-primary{background:var(--primary);color:var(--on-primary)}
+.events-note{margin-top:24px;padding:clamp(20px,4vw,28px);border-inline-start:4px solid var(--accent)}
+.events-note h2{margin:0 0 6px;font-size:1.15rem}
+.events-note p{margin:0 0 10px;color:var(--text-muted);line-height:1.9}
+.text-link{color:var(--primary);font-size:.9rem;font-weight:700}
+.empty-card{display:grid;justify-items:center;padding:38px 22px;text-align:center}
+.empty-symbol{color:var(--accent);font-size:2rem}
+.empty-card h2{margin:8px 0;font-size:1.3rem}
+.empty-card p{margin:0;color:var(--text-muted)}
+.past-events{margin-top:54px}
+.past-card{padding:22px}
+.past-card h3{margin:10px 0 5px}
+.past-card p{margin:5px 0;color:var(--text-muted)}
+@media(max-width:620px){.event-card{grid-template-columns:1fr}.event-date{border-inline-end:0;border-bottom:1px solid var(--border)}.event-details{grid-template-columns:1fr;gap:11px}.event-content .button{width:100%;text-align:center}}
+</style>
