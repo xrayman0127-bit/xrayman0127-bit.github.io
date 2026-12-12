@@ -62,7 +62,7 @@ const sectionLabels = {
       <ol>
         <li><a href={basePath}>الرئيسية</a></li>
         <li><a href={`${basePath}sections/${post.data.section}/`}>{sectionNames[post.data.section]}</a></li>
-        <li aria-current="page">{post.data.title}</li>
+        <li class="breadcrumb-current" aria-current="page"><span>{post.data.title}</span></li>
       </ol>
     </nav>
     <header class="article-header">
@@ -107,10 +107,12 @@ const sectionLabels = {
   .article { max-width: 920px; padding-block: clamp(36px, 7vw, 76px) 88px; }
   .breadcrumbs { margin-bottom: 26px; color: var(--text-muted); font-size: .82rem; }
   .breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .breadcrumbs li { min-width: 0; }
   .breadcrumbs li + li::before { content: "/"; margin-inline-end: 8px; color: var(--border); }
   .breadcrumbs a { color: var(--text-muted); text-decoration: none; }
   .breadcrumbs a:hover { color: var(--accent); }
   .breadcrumbs [aria-current="page"] { color: var(--text-main); }
+  .breadcrumbs .breadcrumb-current { overflow-wrap: anywhere; }
   .article-header { padding-bottom: 30px; border-bottom: 1px solid var(--border); }
   .book-showcase { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 52px); }
   .book-cover { position: relative; display: flex; min-height: 300px; flex-direction: column; align-items: center; justify-content: center; gap: 15px; overflow: hidden; padding: 26px 18px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 6px 14px 14px 6px; background: linear-gradient(145deg, #0E3B3A, #1E7A72 72%, #164F4B); color: #F4F0E6; text-align: center; box-shadow: 8px 12px 24px rgb(0 0 0 / 20%), inset 7px 0 0 rgb(0 0 0 / 13%); }
