@@ -3,11 +3,39 @@ import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("posts", ({ data }) => !data.draft);
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  const posts = (await getCollection("posts", ({ data }) => !data.draft))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+  return posts.map((post) => {
+    const sectionPosts = posts.filter((item) => item.data.section === post.data.section);
+    const currentIndex = sectionPosts.findIndex((item) => item.id === post.id);
+    const relatedPosts = sectionPosts
+      .filter((item) => item.id !== post.id)
+      .map((item) => ({
+        post: item,
+        score: item.data.tags.filter((tag) => post.data.tags.includes(tag)).length,
+      }))
+      .sort((a, b) => b.score - a.score || b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf())
+      .slice(0, 3)
+      .map(({ post: item }) => item);
+    const discoveryPosts = posts
+      .filter((item) => item.data.section !== post.data.section)
+      .slice(0, 2);
+
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        previousPost: sectionPosts[currentIndex + 1] ?? null,
+        nextPost: sectionPosts[currentIndex - 1] ?? null,
+        relatedPosts,
+        discoveryPosts,
+      },
+    };
+  });
 }
 
-const { post } = Astro.props;
+const { post, previousPost, nextPost, relatedPosts, discoveryPosts } = Astro.props;
 const basePath = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -111,7 +139,7 @@ const sectionLabels = {
       </div>
       {post.data.tags.length > 0 && (
         <ul class="tags" aria-label="وسوم المقال">
-          {post.data.tags.map((tag) => <li>{tag}</li>)}
+          {post.data.tags.map((tag) => <li><a href={`${basePath}sections/${post.data.section}/?tag=${encodeURIComponent(tag)}#post-search-input`}>{tag}</a></li>)}
         </ul>
       )}
       <div class="article-actions">
@@ -126,6 +154,50 @@ const sectionLabels = {
       </div>
     </header>
     <div class="article-content"><Content /></div>
+    {(previousPost || nextPost) && (
+      <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
+        {previousPost ? (
+          <a class="pagination-link" href={`${basePath}posts/${previousPost.id}/`}>
+            <span>المقال السابق</span><strong>{previousPost.data.title}</strong>
+          </a>
+        ) : <span class="pagination-placeholder"></span>}
+        {nextPost ? (
+          <a class="pagination-link pagination-next" href={`${basePath}posts/${nextPost.id}/`}>
+            <span>المقال التالي</span><strong>{nextPost.data.title}</strong>
+          </a>
+        ) : <span class="pagination-placeholder"></span>}
+      </nav>
+    )}
+    {relatedPosts.length > 0 && (
+      <section class="discovery-section" aria-labelledby="related-title">
+        <div class="discovery-heading"><span class="eyebrow">واصل القراءة</span><h2 id="related-title">مقالات من القسم نفسه</h2></div>
+        <div class="discovery-grid">
+          {relatedPosts.map((item) => (
+            <article class="discovery-card">
+              <span>{sectionNames[item.data.section]}</span>
+              <h3><a href={`${basePath}posts/${item.id}/`}>{item.data.title}</a></h3>
+              <p>{item.data.description}</p>
+              <a class="discovery-link" href={`${basePath}posts/${item.id}/`}>اقرأ المقال ←</a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+    {discoveryPosts.length > 0 && (
+      <section class="discovery-section other-sections" aria-labelledby="discover-title">
+        <div class="discovery-heading"><span class="eyebrow">وسّع آفاق القراءة</span><h2 id="discover-title">قد تعجبك أيضاً</h2></div>
+        <div class="discovery-grid">
+          {discoveryPosts.map((item) => (
+            <article class="discovery-card">
+              <span>{sectionNames[item.data.section]}</span>
+              <h3><a href={`${basePath}posts/${item.id}/`}>{item.data.title}</a></h3>
+              <p>{item.data.description}</p>
+              <a class="discovery-link" href={`${basePath}posts/${item.id}/`}>اكتشف المقال ←</a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
     <button class="back-to-top" type="button" data-back-to-top aria-label="العودة إلى أعلى المقال" title="العودة إلى أعلى المقال">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12" /></svg>
       <span>أعلى المقال</span>
@@ -210,6 +282,28 @@ const sectionLabels = {
   .copy-link { display: inline-flex; min-height: 42px; align-items: center; gap: 9px; padding: 8px 15px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-main); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
   .copy-link:hover, .copy-link:focus-visible { border-color: var(--accent); background: var(--surface); outline: none; }
   .copy-link svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tags a { color: inherit; text-decoration: none; }
+  .tags li:has(a) { padding: 0; }
+  .tags a { display: inline-flex; padding: 3px 12px; border-radius: 999px; transition: color 160ms ease, background-color 160ms ease; }
+  .tags a:hover, .tags a:focus-visible { background: var(--surface); color: var(--primary); outline: none; }
+  .article-pagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 38px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .pagination-link { display: flex; min-width: 0; flex-direction: column; gap: 7px; padding: 15px 17px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-decoration: none; transition: border-color 160ms ease, transform 160ms ease; }
+  .pagination-link:hover { transform: translateY(-2px); border-color: var(--primary); }
+  .pagination-link span { color: var(--text-muted); font-size: .78rem; }
+  .pagination-link strong { color: var(--text-main); font-size: .92rem; line-height: 1.7; }
+  .pagination-next { text-align: left; }
+  .discovery-section { margin-top: 42px; }
+  .discovery-heading { margin-bottom: 17px; }
+  .discovery-heading h2 { margin: 5px 0 0; font-size: 1.35rem; }
+  .discovery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .discovery-card { display: flex; min-width: 0; flex-direction: column; padding: 17px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .discovery-card > span { color: var(--accent); font-size: .76rem; font-weight: 700; }
+  .discovery-card h3 { margin: 8px 0; font-size: .98rem; line-height: 1.65; }
+  .discovery-card h3 a { color: var(--text-main); text-decoration: none; }
+  .discovery-card h3 a:hover { color: var(--primary); }
+  .discovery-card p { margin: 0 0 13px; color: var(--text-muted); font-size: .84rem; line-height: 1.8; }
+  .discovery-link { margin-top: auto; color: var(--primary); font-size: .82rem; font-weight: 700; text-decoration: none; }
+  @media (max-width: 680px) { .discovery-grid { grid-template-columns: 1fr; } .article-pagination { gap: 9px; } .pagination-link { padding: 12px; } .pagination-link strong { font-size: .82rem; } }
   .article-content { max-width: 760px; margin-inline: auto; padding-top: 30px; font-size: 1.06rem; line-height: 2.05; }
   .article-content :global(p) { margin-block: 0 1.35em; }
   .article-content :global(h2), .article-content :global(h3) { color: var(--text-main); font-weight: 700; line-height: 1.6; }
