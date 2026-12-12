@@ -135,10 +135,16 @@ const sectionLabels = {
   .tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 24px 0 0; list-style: none; }
   .tags li { padding: 3px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: .8rem; }
   .article-content { max-width: 760px; margin-inline: auto; padding-top: 30px; font-size: 1.06rem; line-height: 2.05; }
-  .article-content :global(h2), .article-content :global(h3) { margin-top: 2em; line-height: 1.5; color: var(--text-main); }
-  .article-content :global(h2) { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .article-content :global(p) { margin-block: 0 1.35em; }
+  .article-content :global(h2), .article-content :global(h3) { color: var(--text-main); font-weight: 700; line-height: 1.6; }
+  .article-content :global(h2) { margin: 2.2em 0 .9em; padding: 0 14px 9px 0; border-right: 3px solid var(--accent); border-bottom: 1px solid var(--border); }
+  .article-content :global(h3) { margin: 1.8em 0 .7em; }
+  .article-content :global(ul), .article-content :global(ol) { margin-block: .7em 1.5em; padding-inline-start: 1.7em; }
+  .article-content :global(li) { padding-inline-start: .25em; margin-block: .35em; }
+  .article-content :global(li::marker) { color: var(--accent); }
   .article-content :global(a) { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
-  .article-content :global(blockquote) { margin-inline: 0; padding: 12px 20px; border-right: 3px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--text-muted); }
+  .article-content :global(blockquote) { margin: 1.6em 0; padding: 14px 20px; border-right: 3px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--text-muted); line-height: 1.95; }
   .article-content :global(img) { max-width: 100%; height: auto; border-radius: var(--radius); }
+  @media (max-width: 600px) { .article-content { padding-top: 24px; font-size: 1rem; line-height: 2; } .article-content :global(h2) { margin-top: 1.9em; } .article-content :global(blockquote) { padding: 12px 15px; } }
   @media (max-width: 600px) { .cover-art { min-height: 205px; } .book-showcase { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: start; } .book-cover { min-height: 205px; padding: 15px 9px; gap: 10px; } .cover-kicker, .cover-bottom { font-size: .62rem; } .book-cover strong { font-size: .92rem; } .cover-author { font-size: .68rem; } .article-description { font-size: .94rem; } .article-facts div { grid-template-columns: 68px minmax(0, 1fr); gap: 7px; } .article-facts dt, .article-facts dd { font-size: .78rem; } }
 </style>
