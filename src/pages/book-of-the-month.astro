@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { currentBook } from "../data/reading-program";
+const basePath=import.meta.env.BASE_URL.endsWith("/")?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
+const groupUrl="https://chat.whatsapp.com/BqRrofrY7V79ERmsPu5Cu5?s=sw&p=a&iam=2";
+---
+<BaseLayout title="كتاب الشهر | أصدقاء القراءة" description="تعرّف إلى كتاب الشهر الذي يختاره مجتمع أصدقاء القراءة وشاركنا القراءة والانطباعات.">
+<section class="program-hero"><div class="container"><a class="back-link" href={basePath}>الرئيسية</a><span class="eyebrow">قراءة تجمعنا</span><h1>كتاب الشهر</h1><p>كتاب نختاره معاً، نقرأه على مهل، ثم نلتقي حول أفكاره وأسئلته وانطباعاتنا المختلفة.</p></div></section>
+<section class="container program-page">
+{currentBook ? <article class="current-card" style="display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:28px;padding:clamp(18px,4vw,34px)">
+{currentBook.cover&&<img class="book-cover" src={`${basePath}${currentBook.cover.replace(/^\//,"")}`} alt={`غلاف ${currentBook.title}`} style="width:100%;max-height:320px;object-fit:cover;border-radius:8px"/>}
+<div><span class="status-label">اختيار هذا الشهر</span><h2>{currentBook.title}</h2><p>تأليف: {currentBook.author}</p><p>{currentBook.description}</p><h3>لماذا اخترناه؟</h3><p>{currentBook.whySelected}</p><p>فترة القراءة: {currentBook.readingPeriod}</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">{currentBook.articlePath&&<a class="button" href={currentBook.articlePath.startsWith("http")?currentBook.articlePath:`${basePath}${currentBook.articlePath.replace(/^\//,"")}`}>المشاركة المرتبطة</a>}<a class="button button-secondary" href={currentBook.discussionUrl??groupUrl} target="_blank" rel="noopener noreferrer">شاركنا النقاش</a></div></div>
+</article> : <div class="empty-card"><span class="empty-symbol" aria-hidden="true">✦</span><span class="eyebrow">الاختيار القادم</span><h2>كتاب الشهر سيُعلن قريباً</h2><p>ستجد هنا اسم الكتاب ومعلوماته وفترة القراءة وسبب اختياره فور اعتماده من المجتمع.</p><a class="button" href={groupUrl} target="_blank" rel="noopener noreferrer">تابع ترشيحات الكتب في واتساب</a></div>}
+<aside class="program-note"><h2>القراءة أجمل حين نتشاركها</h2><p>لا يشترط أن نقرأ بالسرعة نفسها أو أن نتفق في كل انطباع؛ المهم أن نمنح الكتاب وقتاً ونصغي إلى تجارب بعضنا.</p><a class="text-link" href={`${basePath}reading-archive/`}>استكشف الكتب السابقة في الأرشيف ←</a></aside>
+</section></BaseLayout>
+<style>
+  .program-hero{padding-block:clamp(48px,8vw,78px);background:radial-gradient(ellipse at 82% 15%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--surface))}
+  .program-hero h1{margin:8px 0;font-size:clamp(2rem,5vw,3.2rem)}
+  .program-hero p{max-width:680px;margin:0;color:var(--text-muted);font-size:1.05rem}
+  .back-link{display:inline-block;margin-bottom:22px;color:var(--text-muted);font-size:.84rem}
+  .program-page{padding-block:42px 78px}
+  .empty-card,.current-card,.program-note{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+  .empty-card{display:grid;justify-items:center;padding:clamp(28px,6vw,58px) 22px;text-align:center}
+  .empty-symbol{color:var(--accent);font-size:2rem}
+  .empty-card h2{margin:8px 0;font-size:clamp(1.35rem,3vw,1.8rem)}
+  .empty-card p{max-width:620px;margin:0 0 22px;color:var(--text-muted)}
+  .button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:9px 18px;border:1px solid var(--primary);border-radius:999px;background:var(--primary);color:var(--on-primary);font-weight:700}
+  .button-secondary{border-color:var(--border);background:var(--surface-alt);color:var(--text-main)}
+  .status-label,.archive-period{color:var(--accent);font-size:.82rem;font-weight:700}
+  .program-note{margin-top:22px;padding:22px}
+  .program-note h2{margin:0 0 6px;font-size:1.1rem}
+  .program-note p{margin:0 0 12px;color:var(--text-muted)}
+  .text-link{color:var(--primary);font-size:.88rem;font-weight:700}
+  @media(max-width:620px){.current-card{grid-template-columns:1fr!important}.book-cover{max-width:190px;justify-self:center}}
+</style>

@@ -131,6 +131,17 @@ const sectionCounts = Object.fromEntries(
     </div>
   </section>
 
+  <section class="reading-program section-block" aria-labelledby="reading-program-title">
+    <div class="container">
+      <div class="section-heading"><div><span class="eyebrow">نقرأ معاً ونمضي أبعد</span><h2 id="reading-program-title">برامج أصدقاء القراءة</h2><p>مساحات دورية لاختيار الكتب وخوض تحديات القراءة وحفظ محطاتنا المشتركة.</p></div></div>
+      <div class="program-grid">
+        <a class="program-card" href={`${basePath}book-of-the-month/`}><span class="program-icon" aria-hidden="true">✦</span><span class="program-kicker">اختيار جماعي</span><h3>كتاب الشهر</h3><p>تعرّف إلى الكتاب الذي نقرأه معاً ونبذته وأسباب اختياره وفترة القراءة.</p><span class="program-link">اكتشف كتاب الشهر ←</span></a>
+        <a class="program-card" href={`${basePath}reading-challenge/`}><span class="program-icon" aria-hidden="true">↗</span><span class="program-kicker">خطوة كل يوم</span><h3>تحدّي القراءة</h3><p>شارك في تحديات بسيطة تشجع على الاستمرار وتمنح القراءة مكاناً في أيامك.</p><span class="program-link">اكتشف التحدي ←</span></a>
+        <a class="program-card" href={`${basePath}reading-archive/`}><span class="program-icon" aria-hidden="true">⌁</span><span class="program-kicker">ذاكرة المجتمع</span><h3>أرشيف القراءة</h3><p>عد إلى الكتب والتحديات السابقة وتصفّح محطات القراءة التي جمعتنا.</p><span class="program-link">تصفّح الأرشيف ←</span></a>
+      </div>
+    </div>
+  </section>
+
   {latestPosts.length > 0 && (
     <section class="section-block latest-block">
       <div class="container">
@@ -440,4 +451,16 @@ const sectionCounts = Object.fromEntries(
   @media (prefers-reduced-motion: reduce) {
     .social-card { transition: none; }
   }
+
+  .reading-program { padding-block: 48px 58px; }
+  .program-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+  .program-card { display:flex; min-width:0; min-height:250px; flex-direction:column; align-items:flex-start; padding:23px; border:1px solid var(--border); border-radius:calc(var(--radius) + 3px); background:linear-gradient(145deg,var(--surface),var(--bg)); transition:transform 180ms ease,border-color 180ms ease; }
+  .program-card:hover,.program-card:focus-visible { transform:translateY(-4px); border-color:var(--primary); outline:none; }
+  .program-icon { display:grid; width:42px; height:42px; place-items:center; border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border)); border-radius:12px; color:var(--accent); font-size:1.35rem; }
+  .program-kicker { margin-top:18px; color:var(--accent); font-size:.78rem; font-weight:700; }
+  .program-card h3 { margin:4px 0 7px; font-size:1.2rem; }
+  .program-card p { margin:0 0 18px; color:var(--text-muted); font-size:.9rem; line-height:1.85; }
+  .program-link { margin-top:auto; color:var(--primary); font-size:.86rem; font-weight:700; }
+  @media(max-width:760px) { .program-grid { grid-template-columns:1fr; } .program-card { min-height:0; } }
+
 </style>

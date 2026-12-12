@@ -1,0 +1,31 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { readingArchive } from "../data/reading-program";
+const basePath=import.meta.env.BASE_URL.endsWith("/")?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
+---
+<BaseLayout title="أرشيف القراءة | أصدقاء القراءة" description="ذاكرة كتاب الشهر وتحديات القراءة السابقة في مجتمع أصدقاء القراءة.">
+<section class="program-hero"><div class="container"><a class="back-link" href={basePath}>الرئيسية</a><span class="eyebrow">ذاكرة قراءاتنا المشتركة</span><h1>أرشيف القراءة</h1><p>هنا نحفظ محطاتنا السابقة؛ الكتب التي اجتمعنا حولها والتحديات التي خضناها معاً.</p></div></section>
+<section class="container program-page">
+{readingArchive.length ? <div class="archive-grid">{readingArchive.map(entry=><article class="current-card"><span class="archive-period">{entry.period}</span>{entry.bookTitle&&<h2>{entry.bookTitle}</h2>}{entry.challengeTitle&&<h3>{entry.challengeTitle}</h3>}{entry.note&&<p>{entry.note}</p>}<div style="display:flex;flex-wrap:wrap;gap:12px">{entry.bookPath&&<a class="text-link" href={entry.bookPath.startsWith("http")?entry.bookPath:`${basePath}${entry.bookPath.replace(/^\//,"")}`}>تفاصيل الكتاب</a>}{entry.challengePath&&<a class="text-link" href={entry.challengePath.startsWith("http")?entry.challengePath:`${basePath}${entry.challengePath.replace(/^\//,"")}`}>تفاصيل التحدّي</a>}</div></article>)}</div> : <div class="empty-card"><span class="empty-symbol" aria-hidden="true">⌁</span><h2>سنبدأ بناء ذاكرتنا معاً</h2><p>لا توجد دورات سابقة في الأرشيف بعد. ستُضاف الكتب والتحديات هنا بعد انتهاء كل دورة لتبقى رحلتنا القرائية حاضرة.</p><a class="button" href={`${basePath}book-of-the-month/`}>تعرّف إلى كتاب الشهر</a></div>}
+</section></BaseLayout>
+<style>
+  .program-hero{padding-block:clamp(48px,8vw,78px);background:radial-gradient(ellipse at 82% 15%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--surface))}
+  .program-hero h1{margin:8px 0;font-size:clamp(2rem,5vw,3.2rem)}
+  .program-hero p{max-width:680px;margin:0;color:var(--text-muted);font-size:1.05rem}
+  .back-link{display:inline-block;margin-bottom:22px;color:var(--text-muted);font-size:.84rem}
+  .program-page{padding-block:42px 78px}
+  .empty-card,.current-card,.program-note{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+  .empty-card{display:grid;justify-items:center;padding:clamp(28px,6vw,58px) 22px;text-align:center}
+  .empty-symbol{color:var(--accent);font-size:2rem}
+  .empty-card h2{margin:8px 0;font-size:clamp(1.35rem,3vw,1.8rem)}
+  .empty-card p{max-width:620px;margin:0 0 22px;color:var(--text-muted)}
+  .button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:9px 18px;border:1px solid var(--primary);border-radius:999px;background:var(--primary);color:var(--on-primary);font-weight:700}
+  .button-secondary{border-color:var(--border);background:var(--surface-alt);color:var(--text-main)}
+  .status-label,.archive-period{color:var(--accent);font-size:.82rem;font-weight:700}
+  .program-note{margin-top:22px;padding:22px}
+  .program-note h2{margin:0 0 6px;font-size:1.1rem}
+  .program-note p{margin:0 0 12px;color:var(--text-muted)}
+  .text-link{color:var(--primary);font-size:.88rem;font-weight:700}
+  @media(max-width:620px){.current-card{grid-template-columns:1fr!important}.book-cover{max-width:190px;justify-self:center}}
+</style>
+<style>.archive-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.archive-grid .current-card{padding:22px}.archive-grid h2{margin:8px 0 4px;font-size:1.2rem}.archive-grid p{color:var(--text-muted)}@media(max-width:620px){.archive-grid{grid-template-columns:1fr}}</style>
