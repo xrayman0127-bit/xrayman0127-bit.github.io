@@ -172,6 +172,15 @@ const sectionCounts = Object.fromEntries(
     >شارك مراجعتك</a>
   </section>
 
+  <section class="container reading-meetup" aria-labelledby="reading-meetup-title">
+    <div class="meetup-copy">
+      <span class="eyebrow">لقاء أسبوعي</span>
+      <h2 id="reading-meetup-title">موعدنا مع القراءة كل يوم جمعة</h2>
+      <p>نلتقي لنتبادل انطباعاتنا ونفتح حواراً حول الكتب. انضم إلى مجتمعنا وتابع مجموعة النقاش لمعرفة تفاصيل اللقاء والمشاركة فيه.</p>
+    </div>
+    <a class="button button-secondary" href="https://chat.whatsapp.com/HAhE5mrTyzE40LdYi8Ag6o?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">تابع لقاءاتنا عبر واتساب</a>
+  </section>
+
   <section class="container social-community" aria-labelledby="social-community-title">
     <div class="section-heading">
       <div>
@@ -354,6 +363,21 @@ const sectionCounts = Object.fromEntries(
   }
   .section-card { min-height: 238px; }
   .community-submit { margin-top: 24px; }
+  .reading-meetup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    margin-top: 28px;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .meetup-copy { min-width: 0; }
+  .meetup-copy h2 { margin: 5px 0 7px; font-size: clamp(1.15rem, 2.5vw, 1.5rem); }
+  .meetup-copy p { margin: 0; color: var(--text-muted); line-height: 1.85; }
   .social-community { margin-bottom: 76px; }
   .social-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .social-card {
@@ -401,6 +425,8 @@ const sectionCounts = Object.fromEntries(
     .featured-copy > p { font-size: .84rem; }
     .featured-meta { gap: 5px 9px; font-size: .72rem; }
     .featured-copy .button { min-height: 40px; padding: 8px 14px; font-size: .84rem; }
+    .reading-meetup { align-items: stretch; flex-direction: column; }
+    .reading-meetup .button { align-self: flex-start; }
     .social-grid, .latest-grid { grid-template-columns: 1fr; }
     .search-results { grid-template-columns: 1fr; }
     .section-grid { grid-template-columns: 1fr; }
