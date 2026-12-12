@@ -39,7 +39,8 @@ const { post, previousPost, nextPost, relatedPosts, discoveryPosts } = Astro.pro
 const basePath = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const tableOfContents = headings.filter((heading) => heading.depth === 2);
 const articleUrl = new URL(Astro.url.pathname, Astro.site).href;
 const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(`${post.data.title}\n${articleUrl}`)}`;
 const wordCount = post.body.trim().split(/\s+/).filter(Boolean).length;
@@ -91,9 +92,11 @@ const sectionLabels = {
       url: Astro.site?.href,
     },
     author: {
-      "@type": "Organization",
-      name: "أصدقاء القراءة",
+      "@type": "Person",
+      name: post.data.author ?? "أصدقاء القراءة",
     },
+    wordCount,
+    timeRequired: `PT${readingMinutes}M`,
     ...(post.data.book ? { about: { "@type": "Book", name: post.data.book, author: post.data.bookAuthor } } : {}),
   }}
 >
@@ -153,6 +156,18 @@ const sectionLabels = {
         </button>
       </div>
     </header>
+    {tableOfContents.length >= 4 && (
+      <details class="article-toc">
+        <summary>محتويات المقال <span>{tableOfContents.length} محاور</span></summary>
+        <nav aria-label="محتويات المقال">
+          <ol>
+            {tableOfContents.map((heading) => (
+              <li><a href={`#${heading.slug}`}>{heading.text}</a></li>
+            ))}
+          </ol>
+        </nav>
+      </details>
+    )}
     <div class="article-content"><Content /></div>
     {(previousPost || nextPost) && (
       <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
@@ -304,6 +319,28 @@ const sectionLabels = {
   .discovery-card p { margin: 0 0 13px; color: var(--text-muted); font-size: .84rem; line-height: 1.8; }
   .discovery-link { margin-top: auto; color: var(--primary); font-size: .82rem; font-weight: 700; text-decoration: none; }
   @media (max-width: 680px) { .discovery-grid { grid-template-columns: 1fr; } .article-pagination { gap: 9px; } .pagination-link { padding: 12px; } .pagination-link strong { font-size: .82rem; } }
+  .article-toc {
+    margin: 26px 0 8px;
+    padding: 15px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .article-toc summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-main);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .article-toc summary span { color: var(--text-muted); font-size: .78rem; font-weight: 500; }
+  .article-toc nav { padding-top: 10px; }
+  .article-toc ol { display: grid; gap: 7px; margin: 0; padding-inline-start: 1.4rem; }
+  .article-toc li { color: var(--accent); }
+  .article-toc a { color: var(--text-muted); font-size: .88rem; text-decoration: none; line-height: 1.7; }
+  .article-toc a:hover, .article-toc a:focus-visible { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
   .article-content { max-width: 760px; margin-inline: auto; padding-top: 30px; font-size: 1.06rem; line-height: 2.05; }
   .article-content :global(p) { margin-block: 0 1.35em; }
   .article-content :global(h2), .article-content :global(h3) { color: var(--text-main); font-weight: 700; line-height: 1.6; }
