@@ -44,7 +44,12 @@ const sectionLabels = {
 
   <section class="section-hero">
     <div class="container">
-      <a class="back-link" href={basePath}>← العودة إلى الرئيسية</a>
+      <nav class="breadcrumbs" aria-label="مسار التنقل">
+        <ol>
+          <li><a href={basePath}>الرئيسية</a></li>
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
       <span class="eyebrow">من أقسام أصدقاء القراءة</span>
       <h1>{title}</h1>
       <p>{intro}</p>
@@ -152,8 +157,13 @@ const sectionLabels = {
     padding-block: clamp(54px, 9vw, 96px);
     background: radial-gradient(ellipse at 82% 15%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 38%), linear-gradient(145deg, var(--bg), var(--surface));
   }
-  .back-link { display: inline-block; margin-bottom: 28px; color: var(--text-muted); font-size: .9rem; }
-  .back-link:hover, .read-link:hover { color: var(--accent); }
+  .breadcrumbs { margin-bottom: 28px; color: var(--text-muted); font-size: .82rem; }
+  .breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .breadcrumbs li + li::before { content: "/"; margin-inline-end: 8px; color: var(--border); }
+  .breadcrumbs a { color: var(--text-muted); text-decoration: none; }
+  .breadcrumbs a:hover { color: var(--accent); }
+  .breadcrumbs [aria-current="page"] { color: var(--text-main); }
+  .read-link:hover { color: var(--accent); }
   .section-hero h1 { margin: 12px 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.3; }
   .section-hero p { max-width: 680px; margin: 0; color: var(--text-muted); font-size: 1.05rem; }
   .post-search { max-width: 620px; margin-bottom: 24px; }
