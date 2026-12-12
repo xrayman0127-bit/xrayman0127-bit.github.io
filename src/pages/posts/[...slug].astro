@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReadingListButton from "../../components/ReadingListButton.astro";
 
 export async function getStaticPaths() {
   const posts = (await getCollection("posts", ({ data }) => !data.draft))
@@ -146,6 +147,7 @@ const sectionLabels = {
         </ul>
       )}
       <div class="article-actions">
+        <ReadingListButton postId={post.id} postTitle={post.data.title} />
         <a class="whatsapp-share" href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" aria-label="مشاركة المقال عبر واتساب">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.6 8.6 0 0 1-12.7 7.5L3 20.5l1.3-4.6A8.6 8.6 0 1 1 20.5 11.8Z" /><path d="M8.2 7.8c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .4-.2 1.2-.7 1.6-.5.5-1.2.7-2 .5-1-.2-2.3-.8-3.7-2-1.2-1.1-2-2.4-2.3-3.4-.3-.9 0-1.7.5-2.2Z" /></svg>
           <span>مشاركة عبر واتساب</span>
@@ -290,7 +292,7 @@ const sectionLabels = {
   .article-facts dd { margin: 0; color: var(--text-main); font-size: .9rem; font-weight: 600; }
   .tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 24px 0 0; list-style: none; }
   .tags li { padding: 3px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: .8rem; }
-  .article-actions { display: flex; justify-content: flex-start; margin-top: 20px; }
+  .article-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 20px; }
   .whatsapp-share { display: inline-flex; min-height: 42px; align-items: center; gap: 9px; padding: 8px 15px; border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--border)); border-radius: 999px; color: var(--primary); font-size: .88rem; font-weight: 600; text-decoration: none; transition: background-color 160ms ease, border-color 160ms ease; }
   .whatsapp-share:hover, .whatsapp-share:focus-visible { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--surface)); outline: none; }
   .whatsapp-share svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

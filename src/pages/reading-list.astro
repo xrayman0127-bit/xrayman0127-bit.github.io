@@ -1,0 +1,116 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ReadingListButton from "../components/ReadingListButton.astro";
+
+const posts = (await getCollection("posts", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const basePath = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const sectionNames = {
+  reviews: "مراجعات الكتب",
+  summaries: "ملخصات مركزة",
+  recommendations: "اقتراحات القراءة",
+};
+---
+
+<BaseLayout
+  title="قائمة قراءتي | أصدقاء القراءة"
+  description="اجمع المقالات التي تريد العودة إليها في قائمة قراءة شخصية محفوظة على جهازك."
+>
+  <section class="reading-list-page container">
+    <header class="page-header">
+      <a class="back-link" href={basePath}>الرئيسية</a>
+      <span class="eyebrow">مساحتك القرائية الخاصة</span>
+      <h1>قائمة قراءتي</h1>
+      <p>المقالات التي تحفظها من المدونة تجدها هنا، لتعود إليها في الوقت الذي يناسبك.</p>
+      <p class="list-count" data-reading-list-count aria-live="polite">جارٍ تجهيز قائمتك...</p>
+    </header>
+
+    <div class="saved-list" aria-live="polite">
+      {posts.map((post) => (
+        <article class="saved-card" data-reading-list-item={post.id} hidden>
+          <div class="saved-card-content">
+            <span class="section-label">{sectionNames[post.data.section]}</span>
+            <h2><a href={`${basePath}posts/${post.id}/`}>{post.data.title}</a></h2>
+            {post.data.book && <p class="book-name">الكتاب: {post.data.book}</p>}
+            <p class="description">{post.data.description}</p>
+            <div class="post-meta">
+              {post.data.author && <span>إعداد: {post.data.author}</span>}
+              <time datetime={post.data.pubDate.toISOString()}>
+                {post.data.pubDate.toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" })}
+              </time>
+            </div>
+          </div>
+          <div class="saved-card-actions">
+            <a class="read-link" href={`${basePath}posts/${post.id}/`}>العودة إلى المقال</a>
+            <ReadingListButton postId={post.id} postTitle={post.data.title} />
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="empty-state" data-reading-list-empty>
+      <span class="empty-symbol" aria-hidden="true">⌁</span>
+      <h2>قائمتك تنتظر أول اختيار</h2>
+      <p>عندما تجد مقالاً ترغب في قراءته لاحقاً، اضغط «أضف إلى قائمة قراءتي» في صفحة المقال، وسيظهر هنا.</p>
+      <a class="browse-link" href={`${basePath}sections/reviews/`}>استكشف المقالات</a>
+    </div>
+
+    <noscript>
+      <p class="no-script-note">تحتاج قائمة قراءتي إلى تفعيل JavaScript لعرض المقالات المحفوظة وإدارتها.</p>
+    </noscript>
+
+    <aside class="storage-note">
+      <strong>معلومة عن الخصوصية</strong>
+      <p>تُحفظ قائمتك محلياً في هذا المتصفح على جهازك، ولا نرسلها إلى خادم أو نربطها بحساب شخصي. قد لا تظهر على جهاز أو متصفح آخر، وقد تُمسح عند حذف بيانات الموقع.</p>
+    </aside>
+  </section>
+</BaseLayout>
+
+<style>
+  .reading-list-page { max-width: 920px; padding-block: clamp(40px, 7vw, 72px) 84px; }
+  .page-header { margin-bottom: 28px; }
+  .back-link { display: inline-block; margin-bottom: 20px; color: var(--text-muted); font-size: .84rem; }
+  .page-header h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.4; }
+  .page-header > p:not(.list-count) { max-width: 680px; margin: 0; color: var(--text-muted); font-size: 1.02rem; }
+  .list-count { margin: 16px 0 0; color: var(--primary); font-size: .9rem; font-weight: 700; }
+  .saved-list { display: grid; gap: 14px; }
+  .saved-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .saved-card[hidden] { display: none; }
+  .saved-card-content { min-width: 0; }
+  .section-label { color: var(--accent); font-size: .78rem; font-weight: 700; }
+  .saved-card h2 { margin: 5px 0; font-size: 1.12rem; line-height: 1.7; }
+  .saved-card h2 a { color: var(--text-main); text-decoration: none; }
+  .saved-card h2 a:hover { color: var(--primary); }
+  .book-name { margin: 0 0 5px; color: var(--text-main); font-size: .88rem; font-weight: 600; }
+  .description { margin: 0; color: var(--text-muted); font-size: .88rem; line-height: 1.8; }
+  .post-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; color: var(--text-muted); font-size: .78rem; }
+  .saved-card-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .read-link, .browse-link { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--primary); font-size: .84rem; font-weight: 700; text-decoration: none; }
+  .read-link:hover, .browse-link:hover { border-color: var(--primary); }
+  .empty-state { display: grid; justify-items: center; padding: clamp(28px, 6vw, 52px) 20px; border: 1px dashed var(--border); border-radius: calc(var(--radius) + 4px); background: var(--surface); text-align: center; }
+  .empty-state[hidden] { display: none; }
+  .empty-symbol { color: var(--accent); font-size: 2.1rem; }
+  .empty-state h2 { margin: 8px 0; font-size: 1.35rem; }
+  .empty-state p { max-width: 590px; margin: 0 0 18px; color: var(--text-muted); line-height: 1.9; }
+  .browse-link { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+  .storage-note { margin-top: 30px; padding: 17px 20px; border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
+  .storage-note strong { font-size: .9rem; }
+  .storage-note p, .no-script-note { margin: 5px 0 0; color: var(--text-muted); font-size: .84rem; line-height: 1.9; }
+  @media (max-width: 680px) {
+    .saved-card { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+    .saved-card-actions { align-items: stretch; }
+    .saved-card-actions > * { width: 100%; }
+  }
+</style>
