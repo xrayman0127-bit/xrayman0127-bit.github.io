@@ -12,6 +12,16 @@ const basePath = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 const { Content } = await render(post);
+const wordCount = post.body.trim().split(/\s+/).filter(Boolean).length;
+const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+const readingTimeLabel =
+  readingMinutes === 1
+    ? "دقيقة واحدة"
+    : readingMinutes === 2
+      ? "دقيقتان"
+      : readingMinutes <= 10
+        ? `${readingMinutes} دقائق`
+        : `${readingMinutes} دقيقة`;
 const bookCovers: Record<string, string> = {
   "thani-ithnayn-adham-sharqawi": "covers/thani-ithnayn-adham-sharqawi.svg",
   "al-yawm-al-nabawi-summary": "covers/al-yawm-al-nabawi-summary.svg",
@@ -90,6 +100,7 @@ const sectionLabels = {
             {post.data.bookAuthor && <div><dt>المؤلف</dt><dd>{post.data.bookAuthor}</dd></div>}
             {post.data.author && <div><dt>إعداد</dt><dd>{post.data.author}</dd></div>}
             <div><dt>تاريخ النشر</dt><dd><time datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" })}</time></dd></div>
+            <div><dt>وقت القراءة</dt><dd>{readingTimeLabel}</dd></div>
           </dl>
         </div>
       </div>
