@@ -24,10 +24,7 @@ function makeEnv() {
       };
       return statement;
     },
-    batch: async (items) => {
-      for (const item of items) statements.push({ sql: item.sql, values: item.values });
-      return items.map(() => ({ meta: { changes: 1 } }));
-    },
+    batch: async (items) => items.map(() => ({ meta: { changes: 1 } })),
   };
   return {
     env: { DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10" },
