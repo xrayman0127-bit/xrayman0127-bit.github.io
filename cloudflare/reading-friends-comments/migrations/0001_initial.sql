@@ -27,3 +27,13 @@ CREATE TABLE IF NOT EXISTS comment_challenges (
 
 CREATE INDEX IF NOT EXISTS idx_challenges_expiry
   ON comment_challenges (expires_at);
+
+-- Short-lived admin sessions are stored server-side so logout can revoke them.
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id TEXT PRIMARY KEY,
+  csrf_token TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_expiry
+  ON admin_sessions (expires_at);
