@@ -7,6 +7,7 @@ interface Props {
   structuredData?: Record<string, unknown>;
 }
 
+const maintenanceMode = true;
 const {
   title = "أصدقاء القراءة | مجتمع قرّاء وكتب",
   description = "مساحة مشتركة لمراجعة الكتب وتلخيص الأفكار وترشيح القراءات.",
@@ -37,8 +38,8 @@ const pageStructuredData = structuredData ?? {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0C3534" />
-    <meta name="description" content={description} />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="description" content={maintenanceMode ? "مدونة أصدقاء القراءة تحت الصيانة مؤقتًا. سنعود إليكم قريبًا." : description} />
+    <meta name="robots" content={maintenanceMode ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
     <meta property="og:locale" content="ar_AR" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="أصدقاء القراءة" />
@@ -54,7 +55,7 @@ const pageStructuredData = structuredData ?? {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script type="application/ld+json" set:html={JSON.stringify(pageStructuredData).replace(/</g, "\\u003c")} />
-    <title>{title}</title>
+    <title>{maintenanceMode ? "المدونة تحت الصيانة | أصدقاء القراءة" : title}</title>
     <link rel="canonical" href={canonicalUrl} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -71,87 +72,103 @@ const pageStructuredData = structuredData ?? {
     </script>
   </head>
   <body>
-    <header class="site-header">
-      <div class="container header-inner">
-        <div class="header-menu">
-          <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-navigation" aria-label="فتح قائمة الأقسام">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-            <span>الأقسام</span>
-          </button>
-          <nav class="main-nav" id="site-navigation" data-site-navigation aria-label="أقسام المدونة" inert>
-            <a href={basePath}>الرئيسية</a>
-            <a href={`${basePath}sections/reviews/`}>مراجعة الكتب</a>
-            <a href={`${basePath}sections/summaries/`}>الملخصات</a>
-            <a href={`${basePath}sections/recommendations/`}>اقتراحات القراءة</a>
-            <a href={`${basePath}book-of-the-month/`}>كتاب الشهر</a>
-            <a href={`${basePath}reading-challenge/`}>تحدّي القراءة</a>
-            <a href={`${basePath}reading-archive/`}>أرشيف القراءة</a>
-            <a href={`${basePath}events/`}>الفعاليات واللقاءات</a>
-            <a href={`${basePath}community/`}>أعضاء ومساهمو المجتمع</a>
-            <a href={`${basePath}reading-list/`}>قائمة قراءتي</a>
-          </nav>
+    {maintenanceMode ? (
+      <main class="maintenance-page" lang="ar" dir="rtl">
+        <div class="maintenance-card">
+          <div class="maintenance-mark" aria-hidden="true">أ</div>
+          <p class="maintenance-eyebrow">أصدقاء القراءة</p>
+          <h1>نعود إليكم قريبًا</h1>
+          <p class="maintenance-message">مدونتنا تحت الصيانة مؤقتًا</p>
+          <span class="maintenance-divider" aria-hidden="true"></span>
+          <p class="maintenance-note">نعمل على تحسين تجربة القراءة وتطوير مساحة تجمعنا حول الكتب والأفكار.</p>
+          <p class="maintenance-thanks">شكرًا لصبركم ووفائكم، نلتقي قريبًا بين صفحات الكتب.</p>
         </div>
-        <a class="brand" href={basePath} aria-label="أصدقاء القراءة - الصفحة الرئيسية">
-          <span class="brand-name">أصدقاء القراءة</span>
-          <span class="brand-tagline">مجتمع قرّاء وكتب</span>
-        </a>
-        <div class="header-actions">
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="تفعيل الوضع الفاتح" title="تفعيل الوضع الفاتح">
-            <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z" /></svg>
-            <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m12.3 12.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m12.3-12.3 1.42-1.42" /></svg>
-            <span class="theme-toggle-label">الوضع الفاتح</span>
-          </button>
-        </div>
-      </div>
-    </header>
-    <main><slot /></main>
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <nav class="footer-links" aria-label="السياسات ومعلومات الموقع">
-          <a href={`${basePath}privacy/`}>الخصوصية</a>
-          <a href={`${basePath}terms/`}>شروط الاستخدام</a>
-          <a href={`${basePath}copyright/`}>حقوق النشر</a>
-          <a href={`${basePath}contributions/`}>سياسة المساهمات</a>
-          <a href={`${basePath}disclaimer/`}>إخلاء المسؤولية</a>
-          <a href={`${basePath}contact/`}>اتصل بنا</a>
-        </nav>
-        <span>© {new Date().getFullYear()} أصدقاء القراءة</span>
-      </div>
-    </footer>
-    <script>
-      const themeToggle = document.querySelector("[data-theme-toggle]");
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      const themeLabel = themeToggle?.querySelector(".theme-toggle-label");
-      const updateThemeLabel = () => {
-        const label = document.documentElement.dataset.theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن";
-        themeToggle?.setAttribute("aria-label", "تفعيل " + label);
-        themeToggle?.setAttribute("title", "تفعيل " + label);
-        if (themeLabel) themeLabel.textContent = label;
-      };
-      updateThemeLabel();
-      themeToggle?.addEventListener("click", () => {
-        const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = nextTheme;
-        localStorage.setItem("reading-friends-theme", nextTheme);
-        themeMeta?.setAttribute("content", nextTheme === "light" ? "#F4F0E6" : "#0C3534");
-        updateThemeLabel();
-      });
-      const menuToggle = document.querySelector("[data-menu-toggle]");
-      const siteNavigation = document.querySelector("[data-site-navigation]");
-      const setMenuOpen = (open) => {
-        menuToggle?.setAttribute("aria-expanded", String(open));
-        menuToggle?.setAttribute("aria-label", open ? "إغلاق قائمة الأقسام" : "فتح قائمة الأقسام");
-        siteNavigation?.toggleAttribute("inert", !open);
-        siteNavigation?.classList.toggle("is-open", open);
-      };
-      menuToggle?.addEventListener("click", () => setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true"));
-      document.addEventListener("click", (event) => {
-        const target = event.target;
-        if (menuToggle?.getAttribute("aria-expanded") === "true" && (!(target instanceof Element) || !target.closest(".header-menu"))) setMenuOpen(false);
-      });
-      document.addEventListener("keydown", (event) => { if (event.key === "Escape") setMenuOpen(false); });
-      siteNavigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenuOpen(false)));
-    </script>
+      </main>
+    ) : (
+      <>
+        <header class="site-header">
+          <div class="container header-inner">
+            <div class="header-menu">
+              <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-navigation" aria-label="فتح قائمة الأقسام">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                <span>الأقسام</span>
+              </button>
+              <nav class="main-nav" id="site-navigation" data-site-navigation aria-label="أقسام المدونة" inert>
+                <a href={basePath}>الرئيسية</a>
+                <a href={`${basePath}sections/reviews/`}>مراجعة الكتب</a>
+                <a href={`${basePath}sections/summaries/`}>الملخصات</a>
+                <a href={`${basePath}sections/recommendations/`}>اقتراحات القراءة</a>
+                <a href={`${basePath}book-of-the-month/`}>كتاب الشهر</a>
+                <a href={`${basePath}reading-challenge/`}>تحدّي القراءة</a>
+                <a href={`${basePath}reading-archive/`}>أرشيف القراءة</a>
+                <a href={`${basePath}events/`}>الفعاليات واللقاءات</a>
+                <a href={`${basePath}community/`}>أعضاء ومساهمو المجتمع</a>
+                <a href={`${basePath}reading-list/`}>قائمة قراءتي</a>
+              </nav>
+            </div>
+            <a class="brand" href={basePath} aria-label="أصدقاء القراءة - الصفحة الرئيسية">
+              <span class="brand-name">أصدقاء القراءة</span>
+              <span class="brand-tagline">مجتمع قرّاء وكتب</span>
+            </a>
+            <div class="header-actions">
+              <button class="theme-toggle" type="button" data-theme-toggle aria-label="تفعيل الوضع الفاتح" title="تفعيل الوضع الفاتح">
+                <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z" /></svg>
+                <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m12.3 12.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m12.3-12.3 1.42-1.42" /></svg>
+                <span class="theme-toggle-label">الوضع الفاتح</span>
+              </button>
+            </div>
+          </div>
+        </header>
+        <main><slot /></main>
+        <footer class="site-footer">
+          <div class="container footer-inner">
+            <nav class="footer-links" aria-label="السياسات ومعلومات الموقع">
+              <a href={`${basePath}privacy/`}>الخصوصية</a>
+              <a href={`${basePath}terms/`}>شروط الاستخدام</a>
+              <a href={`${basePath}copyright/`}>حقوق النشر</a>
+              <a href={`${basePath}contributions/`}>سياسة المساهمات</a>
+              <a href={`${basePath}disclaimer/`}>إخلاء المسؤولية</a>
+              <a href={`${basePath}contact/`}>اتصل بنا</a>
+            </nav>
+            <span>© {new Date().getFullYear()} أصدقاء القراءة</span>
+          </div>
+        </footer>
+        <script>
+          const themeToggle = document.querySelector("[data-theme-toggle]");
+          const themeMeta = document.querySelector('meta[name="theme-color"]');
+          const themeLabel = themeToggle?.querySelector(".theme-toggle-label");
+          const updateThemeLabel = () => {
+            const label = document.documentElement.dataset.theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن";
+            themeToggle?.setAttribute("aria-label", "تفعيل " + label);
+            themeToggle?.setAttribute("title", "تفعيل " + label);
+            if (themeLabel) themeLabel.textContent = label;
+          };
+          updateThemeLabel();
+          themeToggle?.addEventListener("click", () => {
+            const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = nextTheme;
+            localStorage.setItem("reading-friends-theme", nextTheme);
+            themeMeta?.setAttribute("content", nextTheme === "light" ? "#F4F0E6" : "#0C3534");
+            updateThemeLabel();
+          });
+          const menuToggle = document.querySelector("[data-menu-toggle]");
+          const siteNavigation = document.querySelector("[data-site-navigation]");
+          const setMenuOpen = (open) => {
+            menuToggle?.setAttribute("aria-expanded", String(open));
+            menuToggle?.setAttribute("aria-label", open ? "إغلاق قائمة الأقسام" : "فتح قائمة الأقسام");
+            siteNavigation?.toggleAttribute("inert", !open);
+            siteNavigation?.classList.toggle("is-open", open);
+          };
+          menuToggle?.addEventListener("click", () => setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true"));
+          document.addEventListener("click", (event) => {
+            const target = event.target;
+            if (menuToggle?.getAttribute("aria-expanded") === "true" && (!(target instanceof Element) || !target.closest(".header-menu"))) setMenuOpen(false);
+          });
+          document.addEventListener("keydown", (event) => { if (event.key === "Escape") setMenuOpen(false); });
+          siteNavigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenuOpen(false)));
+        </script>
+      </>
+    )}
   </body>
 </html>
 
@@ -195,4 +212,13 @@ const pageStructuredData = structuredData ?? {
     .footer-links { gap: 8px; }
     .footer-links a { min-height: 36px; padding: 6px 11px; font-size: .8rem; }
   }
+  .maintenance-page { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(ellipse at 50% 0%, rgba(35, 105, 91, .22), transparent 58%), var(--bg); color: var(--text); text-align: center; }
+  .maintenance-card { width: min(100%, 560px); padding: clamp(28px, 7vw, 56px); border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: 0 24px 70px rgba(0, 0, 0, .18); }
+  .maintenance-mark { width: 64px; height: 64px; display: grid; place-items: center; margin: 0 auto 22px; border: 1px solid var(--accent); border-radius: 20px; color: var(--accent); font-family: serif; font-size: 2rem; }
+  .maintenance-eyebrow { margin: 0 0 12px; color: var(--accent); font-size: .9rem; font-weight: 700; letter-spacing: .08em; }
+  .maintenance-card h1 { margin: 0; color: var(--heading); font-size: clamp(1.8rem, 6vw, 2.5rem); }
+  .maintenance-message { margin: 12px 0 0; color: var(--accent); font-size: 1.1rem; font-weight: 700; }
+  .maintenance-divider { display: block; width: 54px; height: 2px; margin: 26px auto; background: var(--accent); }
+  .maintenance-note, .maintenance-thanks { color: var(--muted); line-height: 2; }
+  .maintenance-thanks { margin-bottom: 0; font-size: .92rem; }
 </style>
