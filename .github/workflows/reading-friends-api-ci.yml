@@ -24,8 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check Worker syntax
-        run: node --check cloudflare/reading-friends-comments/src/index.js
+      - name: Check Worker and admin panel syntax
+        run: |
+          node --check cloudflare/reading-friends-comments/src/index.js
+          node --check cloudflare/reading-friends-comments/public/admin.js
       - name: Run API tests
         run: node --test cloudflare/reading-friends-comments/test/*.test.js
       - name: Verify D1 migration and single-use challenge transaction
