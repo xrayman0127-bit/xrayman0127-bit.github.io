@@ -37,6 +37,7 @@ export async function getStaticPaths() {
 }
 
 const { post, previousPost, nextPost, relatedPosts, discoveryPosts } = Astro.props;
+const commentsEndpoint = "https://staticlayer-comments.xrayman0127-12c.workers.dev";
 const basePath = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -171,6 +172,11 @@ const sectionLabels = {
       </details>
     )}
     <div class="article-content"><Content /></div>
+    <section class="comments-section" aria-label="التعليقات">
+      <h2>التعليقات</h2>
+      <div data-staticlayer data-endpoint={commentsEndpoint} data-lang="ar"></div>
+      <script is:inline src={`${commentsEndpoint}/widget.js`} defer></script>
+    </section>
     {(previousPost || nextPost) && (
       <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
         {previousPost ? (
@@ -424,4 +430,6 @@ const sectionLabels = {
     .back-to-top span { font-size: .78rem; }
   }
   @media (max-width: 600px) { .cover-art { min-height: 205px; } .book-showcase { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: start; } .book-cover { min-height: 205px; padding: 15px 9px; gap: 10px; } .cover-kicker, .cover-bottom { font-size: .62rem; } .book-cover strong { font-size: .92rem; } .cover-author { font-size: .68rem; } .article-description { font-size: .94rem; } .article-facts div { grid-template-columns: 68px minmax(0, 1fr); gap: 7px; } .article-facts dt, .article-facts dd { font-size: .78rem; } }
+  .comments-section { max-width: 760px; margin: 48px auto 0; padding-top: 28px; border-top: 1px solid var(--border); }
+  .comments-section h2 { margin: 0 0 20px; color: var(--text-main); font-size: 1.45rem; }
 </style>
