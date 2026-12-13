@@ -65,6 +65,11 @@ function toHex(bytes) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function fromBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+}
+
 function constantTimeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -183,7 +188,7 @@ async function listComments(request, env) {
   let cursorId = null;
   if (cursor) {
     try {
-      const decoded = atob(cursor.replace(/-/g, "+").replace(/_/g, "/"));
+      const decoded = fromBase64Url(cursor);
       const split = decoded.indexOf(":");
       const timeText = decoded.slice(0, split);
       const idText = decoded.slice(split + 1);
@@ -233,8 +238,7 @@ async function readSession(request, env) {
   const expected = toHex(await hmac(payload, env.SESSION_SECRET));
   if (!constantTimeEqual(signature, expected)) return null;
   try {
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = JSON.parse(atob(normalized));
+    const decoded = JSON.parse(fromBase64Url(payload));
     if (!decoded || decoded.expiry < Date.now() || typeof decoded.csrf !== "string") return null;
     return decoded;
   } catch {
