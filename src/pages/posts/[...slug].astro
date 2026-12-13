@@ -173,7 +173,47 @@ const sectionLabels = {
     <section class="comments-section" aria-label="التعليقات">
       <h2>التعليقات</h2>
       <div data-staticlayer data-endpoint={commentsEndpoint} data-lang="ar" data-theme="dark" data-accent="#D9A441" data-accent-2="#1E7A72"></div>
-      <script is:inline src={`${commentsEndpoint}/widget.js`} defer></script>
+      <script is:inline src={`${commentsEndpoint}/widget.js`} defer data-staticlayer-loader></script>
+      <script is:inline>
+        (() => {
+          const root = document.querySelector(".comments-section [data-staticlayer]");
+          const loader = document.querySelector("script[data-staticlayer-loader]");
+          if (!root || !loader) return;
+
+          const showInitError = () => {
+            if (root.querySelector(".sl-form")) return;
+            if (root.querySelector("[data-staticlayer-init-error]")) return;
+            const message = document.createElement("p");
+            message.setAttribute("data-staticlayer-init-error", "");
+            message.setAttribute("role", "status");
+            message.textContent = "تعذّر تحميل واجهة التعليقات. يرجى تحديث الصفحة والمحاولة مجددًا.";
+            root.appendChild(message);
+          };
+
+          const verifyWidget = () => {
+            if (root.querySelector(".sl-form")) return;
+            if (window.StaticLayer && typeof window.StaticLayer.mount === "function") {
+              try {
+                root.__slMounted = false;
+                window.StaticLayer.mount(root);
+              } catch (error) {
+                console.error("StaticLayer initialization failed:", error);
+              }
+            }
+            showInitError();
+          };
+
+          loader.addEventListener("load", () => {
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", verifyWidget, { once: true });
+            } else {
+              verifyWidget();
+            }
+          }, { once: true });
+
+          loader.addEventListener("error", showInitError, { once: true });
+        })();
+      </script>
     </section>
     {(previousPost || nextPost) && (
       <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
