@@ -102,9 +102,7 @@ const sectionLabels = {
     ...(post.data.book ? { about: { "@type": "Book", name: post.data.book, author: post.data.bookAuthor } } : {}),
   }}
 >
-  <div class="reading-progress" data-reading-progress role="progressbar" aria-label="تقدم القراءة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <span></span>
-  </div>
+  <!-- TEMPORARY DIAGNOSTIC: reading progress disabled to test fixed scroll UI. -->
   <article class="article container">
     <nav class="breadcrumbs" aria-label="مسار التنقل">
       <ol>
@@ -221,10 +219,7 @@ const sectionLabels = {
         </div>
       </section>
     )}
-    <button class="back-to-top" type="button" data-back-to-top aria-label="العودة إلى أعلى المقال" title="العودة إلى أعلى المقال">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12" /></svg>
-      <span>أعلى المقال</span>
-    </button>
+    <!-- TEMPORARY DIAGNOSTIC: back-to-top button disabled to test fixed scroll UI. -->
   </article>
   <script>
     const backToTopButton = document.querySelector("[data-back-to-top]");
