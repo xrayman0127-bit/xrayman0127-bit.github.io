@@ -320,7 +320,7 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
-  if (path === "/admin") return Response.redirect(new URL("/admin.html", request.url), 302);
+  if (path === "/admin" || path === "/admin/") return Response.redirect(new URL("/admin.html", request.url), 302);
   if ((path === "/admin.html" || path === "/admin.js") && env.ASSETS) return serveAdminAsset(request, env);
   if (path === "/api/health" && request.method === "GET") {
     try {
