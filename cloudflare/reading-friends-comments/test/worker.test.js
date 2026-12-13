@@ -92,3 +92,25 @@ test("scheduled cleanup removes expired challenges and admin sessions", async ()
   assert.match(statements[0].sql, /DELETE FROM comment_challenges WHERE expires_at/);
   assert.match(statements[1].sql, /DELETE FROM admin_sessions WHERE expires_at/);
 });
+
+test("admin login creates a signed, revocable session without returning secrets", async () => {
+  const { env, statements } = makeEnv();
+  env.ADMIN_PASSWORD = "a".repeat(32);
+  env.SESSION_SECRET = "b".repeat(64);
+  const response = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.7" },
+    body: JSON.stringify({ password: env.ADMIN_PASSWORD }),
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(typeof body.csrf, "string");
+  assert.equal(body.csrf.length, 48);
+  assert.equal(JSON.stringify(body).includes(env.ADMIN_PASSWORD), false);
+  const cookie = response.headers.get("set-cookie") || "";
+  assert.match(cookie, /^__Host-rf_admin=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Strict/);
+  assert.ok(statements.some((entry) => entry.sql.includes("INSERT INTO admin_sessions")));
+});
