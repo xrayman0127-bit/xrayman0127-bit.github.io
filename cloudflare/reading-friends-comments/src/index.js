@@ -65,6 +65,10 @@ function toHex(bytes) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function toBase64Url(value) {
+  return btoa(value).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
 function fromBase64Url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
@@ -215,7 +219,7 @@ async function listComments(request, env) {
   const items = rows.results.slice(0, limit);
   const last = items[items.length - 1];
   const nextCursor = rows.results.length > limit && last
-    ? btoa(String(last.created_at) + ":" + last.id).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_")
+    ? toBase64Url(String(last.created_at) + ":" + last.id)
     : null;
   return json({
     comments: items,
@@ -228,7 +232,7 @@ function parseCookies(request) {
 }
 
 async function createSession(sessionId, expiry, secret) {
-  const payload = btoa(JSON.stringify({ id: sessionId, expiry })).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const payload = toBase64Url(JSON.stringify({ id: sessionId, expiry }));
   const signature = toHex(await hmac(payload, secret));
   return payload + "." + signature;
 }
