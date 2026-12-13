@@ -305,12 +305,23 @@ async function moderateComment(request, env, id) {
   return result.meta.changes ? json({ ok: true }) : json({ error: "التعليق غير موجود." }, 404);
 }
 
+async function serveAdminAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-frame-options", "DENY");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  headers.set("cache-control", "no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (path === "/admin") return Response.redirect(new URL("/admin.html", request.url), 302);
-  if ((path === "/admin.html" || path === "/admin.js") && env.ASSETS) return env.ASSETS.fetch(request);
+  if ((path === "/admin.html" || path === "/admin.js") && env.ASSETS) return serveAdminAsset(request, env);
   if (path === "/api/health" && request.method === "GET") {
     try {
       const database = await env.DB.prepare("SELECT 1 AS ok").first();
