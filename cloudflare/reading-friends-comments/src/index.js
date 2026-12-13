@@ -374,7 +374,8 @@ export default {
     }
     try {
       return withCors(await handle(request, env), cors);
-    } catch {
+    } catch (error) {
+      console.error("Reading Friends Worker request failed:", error instanceof Error ? error.message : "unknown error");
       return withCors(json({ error: "حدث خطأ داخلي. حاول لاحقًا." }, 500), cors);
     }
   },
