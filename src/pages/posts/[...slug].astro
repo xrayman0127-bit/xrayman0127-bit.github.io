@@ -430,6 +430,38 @@ const sectionLabels = {
     .back-to-top span { font-size: .78rem; }
   }
   @media (max-width: 600px) { .cover-art { min-height: 205px; } .book-showcase { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: start; } .book-cover { min-height: 205px; padding: 15px 9px; gap: 10px; } .cover-kicker, .cover-bottom { font-size: .62rem; } .book-cover strong { font-size: .92rem; } .cover-author { font-size: .68rem; } .article-description { font-size: .94rem; } .article-facts div { grid-template-columns: 68px minmax(0, 1fr); gap: 7px; } .article-facts dt, .article-facts dd { font-size: .78rem; } }
-  .comments-section { max-width: 760px; margin: 48px auto 0; padding-top: 28px; border-top: 1px solid var(--border); }
+  .comments-section {
+    width: 100%;
+    min-width: 0;
+    max-width: 760px;
+    box-sizing: border-box;
+    margin: 48px auto 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
   .comments-section h2 { margin: 0 0 20px; color: var(--text-main); font-size: 1.45rem; }
+  .comments-section [data-staticlayer] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .comments-section [data-staticlayer] iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .comments-section [data-staticlayer] img,
+  .comments-section [data-staticlayer] video,
+  .comments-section [data-staticlayer] canvas {
+    max-width: 100%;
+    height: auto;
+  }
+  .comments-section [data-staticlayer] pre,
+  .comments-section [data-staticlayer] code {
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 </style>
