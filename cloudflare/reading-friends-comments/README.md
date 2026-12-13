@@ -19,7 +19,7 @@ The Worker is isolated under `apps/reading-friends-api/`; it has its own name, D
 
 ## Admin panel
 
-Open the same-origin moderation panel at `/admin.html` on the deployed Worker. It supports password login, pending/approved/rejected filters, approve, reject, and permanent delete. The password and session-signing key are supplied as deployment secrets and are never embedded in the panel.
+Public API endpoint: `https://reading-friends-comments.xrayman0127-12c.workers.dev`. Open the same-origin moderation panel at `https://reading-friends-comments.xrayman0127-12c.workers.dev/admin.html` after deployment. It supports password login, pending/approved/rejected filters, approve, reject, and permanent delete. The password and session-signing key are supplied as deployment secrets and are never embedded in the panel.
 
 ## Admin API
 
@@ -37,7 +37,7 @@ Open the same-origin moderation panel at `/admin.html` on the deployed Worker. I
 - New submissions require a short-lived, single-use proof-of-work challenge and are held for moderation.
 - API CORS is restricted to the exact blog origin.
 - SQL uses bound parameters; input sizes and article paths are validated.
-- Admin sessions are signed, time-limited, HttpOnly and CSRF-protected.
+- Admin sessions are signed, time-limited, HttpOnly, CSRF-protected, stored server-side for revocation, and purged after expiry.
 - The login throttle keeps only a short-lived hash of the connecting IP in Worker memory; IP addresses are not written to D1.
 
 ## Deployment
