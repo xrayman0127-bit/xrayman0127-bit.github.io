@@ -2,6 +2,7 @@
 import { getCollection, render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ReadingListButton from "../../components/ReadingListButton.astro";
+import ReadingFriendsComments from "../../components/ReadingFriendsComments.astro";
 
 export async function getStaticPaths() {
   const posts = (await getCollection("posts", ({ data }) => !data.draft))
@@ -37,7 +38,6 @@ export async function getStaticPaths() {
 }
 
 const { post, previousPost, nextPost, relatedPosts, discoveryPosts } = Astro.props;
-const commentsEndpoint = "https://staticlayer-comments.xrayman0127-12c.workers.dev";
 const basePath = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -172,48 +172,7 @@ const sectionLabels = {
     <div class="article-content"><Content /></div>
     <section class="comments-section" aria-label="التعليقات">
       <h2>التعليقات</h2>
-      <div data-staticlayer data-endpoint={commentsEndpoint} data-lang="ar" data-theme="dark" data-accent="#D9A441" data-accent-2="#1E7A72"></div>
-      <script is:inline src={`${commentsEndpoint}/widget.js`} defer data-staticlayer-loader></script>
-      <script is:inline>
-        (() => {
-          const root = document.querySelector(".comments-section [data-staticlayer]");
-          const loader = document.querySelector("script[data-staticlayer-loader]");
-          if (!root || !loader) return;
-
-          const showInitError = () => {
-            if (root.querySelector(".sl-form")) return;
-            if (root.querySelector("[data-staticlayer-init-error]")) return;
-            const message = document.createElement("p");
-            message.setAttribute("data-staticlayer-init-error", "");
-            message.setAttribute("role", "status");
-            message.textContent = "تعذّر تحميل واجهة التعليقات. يرجى تحديث الصفحة والمحاولة مجددًا.";
-            root.appendChild(message);
-          };
-
-          const verifyWidget = () => {
-            if (root.querySelector(".sl-form")) return;
-            if (window.StaticLayer && typeof window.StaticLayer.mount === "function") {
-              try {
-                root.__slMounted = false;
-                window.StaticLayer.mount(root);
-              } catch (error) {
-                console.error("StaticLayer initialization failed:", error);
-              }
-            }
-            showInitError();
-          };
-
-          loader.addEventListener("load", () => {
-            if (document.readyState === "loading") {
-              document.addEventListener("DOMContentLoaded", verifyWidget, { once: true });
-            } else {
-              verifyWidget();
-            }
-          }, { once: true });
-
-          loader.addEventListener("error", showInitError, { once: true });
-        })();
-      </script>
+      <ReadingFriendsComments articlePath={Astro.url.pathname} />
     </section>
     {(previousPost || nextPost) && (
       <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
@@ -482,26 +441,4 @@ const sectionLabels = {
     overflow-x: clip;
   }
   .comments-section h2 { margin: 0 0 20px; color: var(--text-main); font-size: 1.45rem; }
-  .comments-section [data-staticlayer] {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .comments-section [data-staticlayer] iframe {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  .comments-section [data-staticlayer] img,
-  .comments-section [data-staticlayer] video,
-  .comments-section [data-staticlayer] canvas {
-    max-width: 100%;
-    height: auto;
-  }
-  .comments-section [data-staticlayer] pre,
-  .comments-section [data-staticlayer] code {
-    max-width: 100%;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
 </style>
