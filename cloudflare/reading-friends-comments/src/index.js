@@ -258,10 +258,10 @@ async function adminLogin(request, env) {
   const data = await readJson(request, 2048);
   const password = typeof data?.password === "string" ? data.password : "";
   if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json({ error: "إعدادات الإدارة غير مكتملة." }, 503);
+  const now = Date.now();
   if (loginAttempts.size > 5000) { for (const [entry, state] of loginAttempts) if (state.until <= now) loginAttempts.delete(entry); }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = toHex(await sha256(ip));
-  const now = Date.now();
   const attempts = loginAttempts.get(key) || { count: 0, until: now + 900000 };
   if (attempts.until <= now) { attempts.count = 0; attempts.until = now + 900000; }
   if (attempts.count >= 6) return json({ error: "محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا." }, 429);
