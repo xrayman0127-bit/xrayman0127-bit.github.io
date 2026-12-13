@@ -268,7 +268,10 @@ const sectionLabels = {
 </BaseLayout>
 
 <style>
-  .article { max-width: 920px; padding-block: clamp(36px, 7vw, 76px) 88px; }
+  .article { max-width: 920px; min-width: 0; overflow-x: clip; padding-block: clamp(36px, 7vw, 76px) 88px; }
+  .article-header, .article-content, .article-toc, .comments-section, .article-pagination, .discovery-section { min-width: 0; max-width: 100%; }
+  .article-content :global(table) { display: block; width: 100%; max-width: 100%; overflow-x: auto; }
+  .article-content :global(pre) { max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .breadcrumbs { margin-bottom: 26px; color: var(--text-muted); font-size: .82rem; }
   .breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; margin: 0; list-style: none; }
   .breadcrumbs li { min-width: 0; }
