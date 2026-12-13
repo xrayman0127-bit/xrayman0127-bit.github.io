@@ -1,0 +1,30 @@
+name: Reading Friends Comments Worker CI
+
+on:
+  push:
+    branches:
+      - feature/reading-friends-comments-v1
+    paths:
+      - "cloudflare/reading-friends-comments/**"
+      - ".github/workflows/reading-friends-api-ci.yml"
+  pull_request:
+    paths:
+      - "cloudflare/reading-friends-comments/**"
+      - ".github/workflows/reading-friends-api-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check cloudflare/reading-friends-comments/src/index.js
+      - name: Run API tests
+        run: node --test cloudflare/reading-friends-comments/test/*.test.js
