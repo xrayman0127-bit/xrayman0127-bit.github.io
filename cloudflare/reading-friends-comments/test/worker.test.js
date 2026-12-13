@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ??= webcrypto;
 
 function makeEnv() {
   const statements = [];
@@ -64,7 +67,7 @@ test("challenge endpoint issues a short-lived challenge for a valid article path
   const { env, statements } = makeEnv();
   const response = await worker.fetch(new Request("https://api.example/api/challenge?path=%2Fposts%2Ffirst-book%2F"), env);
   const body = await response.json();
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.match(body.id, /^[a-f0-9]{32}$/);
   assert.match(body.nonce, /^[a-f0-9]{48}$/);
   assert.equal(body.difficulty, 10);
