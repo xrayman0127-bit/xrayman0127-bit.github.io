@@ -328,8 +328,10 @@ async function handle(request, env) {
   if ((path === "/admin.html" || path === "/admin.js") && env.ASSETS) return serveAdminAsset(request, env);
   if (path === "/api/health" && request.method === "GET") {
     try {
-      const database = await env.DB.prepare("SELECT 1 AS ok").first();
-      if (database?.ok !== 1) throw new Error("D1 health check failed");
+      const database = await env.DB.prepare(
+        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges')",
+      ).first();
+      if (database?.tables_count !== 2) throw new Error("D1 schema health check failed");
       return json({ name: "reading-friends-comments", status: "ok", database: "ok", version: "1.0.0" });
     } catch {
       return json({ name: "reading-friends-comments", status: "degraded", database: "unavailable", version: "1.0.0" }, 503);
