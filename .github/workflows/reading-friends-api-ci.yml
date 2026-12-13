@@ -70,3 +70,5 @@ jobs:
           NODE
           trap 'rm -f cloudflare/reading-friends-comments/.wrangler.dry.jsonc' EXIT
           wrangler deploy --dry-run --config cloudflare/reading-friends-comments/.wrangler.dry.jsonc --outdir /tmp/reading-friends-worker
+          wrangler d1 migrations apply --help > /tmp/rf-wrangler-d1-help.txt
+          grep -q -- "--yes" /tmp/rf-wrangler-d1-help.txt
