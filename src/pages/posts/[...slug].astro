@@ -173,7 +173,7 @@ const sectionLabels = {
     <section class="comments-section" aria-label="التعليقات">
       <h2>التعليقات</h2>
       <div data-staticlayer data-endpoint={commentsEndpoint} data-lang="ar"></div>
-      <!-- TEMPORARY TEST: StaticLayer widget script disabled to isolate article overflow. -->
+      <script is:inline src={`${commentsEndpoint}/widget.js`} defer></script>
     </section>
     {(previousPost || nextPost) && (
       <nav class="article-pagination" aria-label="التنقل بين مقالات القسم">
