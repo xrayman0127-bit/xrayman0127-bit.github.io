@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/site-foundation
+      - feature/reading-friends-comments-v1
   pull_request:
     branches:
       - main
@@ -32,8 +33,6 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build Astro site
-        env:
-          PUBLIC_STATICLAYER_ENDPOINT: https://staticlayer-comments.xrayman0127-12c.workers.dev
         run: npm run build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
