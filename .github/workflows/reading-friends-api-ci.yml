@@ -58,3 +58,15 @@ jobs:
           assert db.execute("SELECT COUNT(*) FROM comments").fetchone()[0] == 1
           print("D1 schema and single-use challenge transaction: PASS")
           PY
+      - name: Validate Wrangler bundle without deploying
+        run: |
+          npm install --global wrangler@4.126.0
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'cloudflare/reading-friends-comments/wrangler.jsonc';
+          const temporary = 'cloudflare/reading-friends-comments/.wrangler.dry.jsonc';
+          const config = readFileSync(path, 'utf8').replace('SET_BY_DEPLOY_WORKFLOW', '00000000-0000-0000-0000-000000000000');
+          writeFileSync(temporary, config);
+          NODE
+          trap 'rm -f cloudflare/reading-friends-comments/.wrangler.dry.jsonc' EXIT
+          wrangler deploy --dry-run --config cloudflare/reading-friends-comments/.wrangler.dry.jsonc --outdir /tmp/reading-friends-worker
