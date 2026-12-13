@@ -116,7 +116,7 @@ function init(root) {
       list.replaceChildren();
       moreWrap.hidden = true;
       status.textContent = "جارٍ تحميل التعليقات…";
-      if (!status.isConnected) root.replaceChildren(status);
+      if (!status.isConnected) root.insertBefore(status, toolbar);
     }
     try {
       const params = new URLSearchParams({ path: articlePath, limit: "20" });
@@ -151,7 +151,7 @@ function init(root) {
       if (!append) {
         status.textContent = error.message || "تعذر تحميل التعليقات. حاول تحديث الصفحة.";
         status.className = "rf-message";
-        if (!status.isConnected) root.replaceChildren(status);
+        if (!status.isConnected) root.insertBefore(status, toolbar);
       }
     } finally {
       loadingMore = false;
