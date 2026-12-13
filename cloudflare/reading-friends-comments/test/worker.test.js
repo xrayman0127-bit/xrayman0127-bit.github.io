@@ -7,12 +7,12 @@ function makeEnv() {
   const DB = {
     prepare(sql) {
       const statement = {
-        first: async () => ({ ok: 1 }),
+        first: async () => ({ tables_count: 2 }),
         bind(...values) {
           statements.push({ sql, values });
           return {
             run: async () => ({ meta: { changes: 1 } }),
-            first: async () => ({ ok: 1 }),
+            first: async () => ({ tables_count: 2 }),
             all: async () => ({ results: [] }),
           };
         },
