@@ -195,7 +195,11 @@ async function listComments(request, env) {
       if (split < 1 || !/^\\d{1,16}$/.test(timeText) || !/^[a-f0-9]{32}$/.test(idText)) {
         return json({ error: "مؤشر الصفحة غير صالح." }, 400);
       }
-      cursorTime = Number(timeText);
+      const parsedTime = Number(timeText);
+      if (!Number.isSafeInteger(parsedTime) || parsedTime < 0) {
+        return json({ error: "مؤشر الصفحة غير صالح." }, 400);
+      }
+      cursorTime = parsedTime;
       cursorId = idText;
     } catch {
       return json({ error: "مؤشر الصفحة غير صالح." }, 400);
