@@ -227,15 +227,15 @@ function parseCookies(request) {
   return (request.headers.get("cookie") || "").split(";").map((part) => part.trim());
 }
 
-async function createSession(csrf, expiry, secret) {
-  const payload = btoa(JSON.stringify({ csrf, expiry })).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+async function createSession(sessionId, expiry, secret) {
+  const payload = btoa(JSON.stringify({ id: sessionId, expiry })).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
   const signature = toHex(await hmac(payload, secret));
   return payload + "." + signature;
 }
 
 async function readSession(request, env) {
   const entry = parseCookies(request).find((part) => part.startsWith(SESSION_COOKIE + "="));
-  if (!entry) return null;
+  if (!entry || !env.SESSION_SECRET) return null;
   const token = entry.slice(SESSION_COOKIE.length + 1);
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return null;
@@ -243,8 +243,12 @@ async function readSession(request, env) {
   if (!constantTimeEqual(signature, expected)) return null;
   try {
     const decoded = JSON.parse(fromBase64Url(payload));
-    if (!decoded || decoded.expiry < Date.now() || typeof decoded.csrf !== "string") return null;
-    return decoded;
+    if (!decoded || !/^[a-f0-9]{48}$/.test(decoded.id) || !Number.isSafeInteger(decoded.expiry) || decoded.expiry <= Date.now()) return null;
+    const record = await env.DB.prepare(
+      "SELECT csrf_token, expires_at FROM admin_sessions WHERE id = ?",
+    ).bind(decoded.id).first();
+    if (!record || record.expires_at <= Date.now() || record.expires_at !== decoded.expiry) return null;
+    return { id: decoded.id, csrf: record.csrf_token, expiry: record.expires_at };
   } catch {
     return null;
   }
@@ -269,9 +273,13 @@ async function adminLogin(request, env) {
     return json({ error: "كلمة المرور غير صحيحة." }, 401);
   }
   loginAttempts.delete(key);
+  const sessionId = randomHex(24);
   const csrf = randomHex(24);
   const expiry = now + 8 * 60 * 60 * 1000;
-  const token = await createSession(csrf, expiry, env.SESSION_SECRET);
+  await env.DB.prepare(
+    "INSERT INTO admin_sessions (id, csrf_token, expires_at) VALUES (?, ?, ?)",
+  ).bind(sessionId, csrf, expiry).run();
+  const token = await createSession(sessionId, expiry, env.SESSION_SECRET);
   return json({ ok: true, csrf, expiresAt: expiry }, 200, {
     "set-cookie": SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800",
   });
@@ -333,9 +341,9 @@ async function handle(request, env) {
   if (path === "/api/health" && request.method === "GET") {
     try {
       const database = await env.DB.prepare(
-        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges')",
+        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions')",
       ).first();
-      if (database?.tables_count !== 2) throw new Error("D1 schema health check failed");
+      if (database?.tables_count !== 3) throw new Error("D1 schema health check failed");
       return json({ name: "reading-friends-comments", status: "ok", database: "ok", version: "1.0.0" });
     } catch {
       return json({ name: "reading-friends-comments", status: "degraded", database: "unavailable", version: "1.0.0" }, 503);
@@ -351,6 +359,7 @@ async function handle(request, env) {
   if (path === "/api/admin/logout" && request.method === "POST") {
     const auth = await requireAdmin(request, env, true);
     if (auth.error) return auth.error;
+    await env.DB.prepare("DELETE FROM admin_sessions WHERE id = ?").bind(auth.session.id).run();
     return json({ ok: true }, 200, { "set-cookie": SESSION_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
   }
   return json({ error: "المسار غير موجود." }, 404);
@@ -370,8 +379,10 @@ export default {
     }
   },
   async scheduled(_controller, env) {
-    await env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?")
-      .bind(Date.now())
-      .run();
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?").bind(now),
+      env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").bind(now),
+    ]);
   },
 };
