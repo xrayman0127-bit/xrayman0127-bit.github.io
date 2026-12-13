@@ -18,7 +18,14 @@ function makeEnv() {
             values,
             run: async () => ({ meta: { changes: 1 } }),
             first: async () => ({ tables_count: 3 }),
-            all: async () => ({ results: [] }),
+            all: async () => ({
+              results: sql.includes("FROM comments WHERE article_path")
+                ? [
+                    { id: "b".repeat(32), nickname: "قارئ", body: "تعليق أحدث", created_at: 2000 },
+                    { id: "a".repeat(32), nickname: "قارئ آخر", body: "تعليق أقدم", created_at: 1000 },
+                  ]
+                : [],
+            }),
           };
         },
       };
@@ -118,4 +125,16 @@ test("admin login creates a signed, revocable session without returning secrets"
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Strict/);
   assert.ok(statements.some((entry) => entry.sql.includes("INSERT INTO admin_sessions")));
+});
+
+test("public comment pagination returns a stable base64url cursor", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(new Request("https://api.example/api/comments?path=%2Fposts%2Ftest%2F&limit=1"), env);
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.comments.length, 1);
+  assert.ok(data.nextCursor);
+  const normalized = data.nextCursor.replace(/-/g, "+").replace(/_/g, "/");
+  const decoded = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  assert.equal(decoded, "2000:" + "b".repeat(32));
 });
