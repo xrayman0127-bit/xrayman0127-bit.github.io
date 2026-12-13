@@ -111,7 +111,7 @@ test("admin login creates a signed, revocable session without returning secrets"
     body: JSON.stringify({ password: env.ADMIN_PASSWORD }),
   }), env);
   const body = await response.json();
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.ok, true);
   assert.equal(typeof body.csrf, "string");
   assert.equal(body.csrf.length, 48);
