@@ -348,4 +348,9 @@ export default {
       return withCors(json({ error: "حدث خطأ داخلي. حاول لاحقًا." }, 500), cors);
     }
   },
+  async scheduled(_controller, env) {
+    await env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?")
+      .bind(Date.now())
+      .run();
+  },
 };
