@@ -85,9 +85,10 @@ test("comment submission validates input before database writes", async () => {
   assert.equal(statements.length, 0);
 });
 
-test("scheduled cleanup removes expired verification challenges", async () => {
+test("scheduled cleanup removes expired challenges and admin sessions", async () => {
   const { env, statements } = makeEnv();
   await worker.scheduled({}, env, {});
-  assert.equal(statements.length, 1);
-  assert.match(statements[0].sql, /DELETE FROM comment_challenges WHERE expires_at < \?/);
+  assert.equal(statements.length, 2);
+  assert.match(statements[0].sql, /DELETE FROM comment_challenges WHERE expires_at/);
+  assert.match(statements[1].sql, /DELETE FROM admin_sessions WHERE expires_at/);
 });
