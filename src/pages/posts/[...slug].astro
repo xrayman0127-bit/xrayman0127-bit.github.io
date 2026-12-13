@@ -219,7 +219,10 @@ const sectionLabels = {
         </div>
       </section>
     )}
-    <!-- TEMPORARY DIAGNOSTIC: back-to-top button disabled to test fixed scroll UI. -->
+    <button class="back-to-top" type="button" data-back-to-top aria-label="العودة إلى أعلى المقال" title="العودة إلى أعلى المقال">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12" /></svg>
+      <span>أعلى المقال</span>
+    </button>
   </article>
   <script>
     const backToTopButton = document.querySelector("[data-back-to-top]");
