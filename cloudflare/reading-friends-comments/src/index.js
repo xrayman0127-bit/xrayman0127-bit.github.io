@@ -9,7 +9,6 @@ const JSON_HEADERS = {
 const encoder = new TextEncoder();
 const loginAttempts = new Map();
 const challengeAttempts = new Map();
-const suggestionAttempts = new Map();
 const SESSION_COOKIE = "__Host-rf_admin";
 
 function json(data, status = 200, headers = {}) {
@@ -312,12 +311,15 @@ async function submitSuggestion(request, env) {
   if (!["books", "events", "community", "website", "other"].includes(category)) return json({ error: "نوع الاقتراح غير صالح." }, 400);
   if (details.length < 10 || details.length > 1500) return json({ error: "التفاصيل يجب أن تكون بين 10 و1500 حرف." }, 400);
   if (nickname.length > 40) return json({ error: "الاسم لا يمكن أن يتجاوز 40 حرفًا." }, 400);
-  const now = Date.now(), ip = request.headers.get("CF-Connecting-IP") || "unknown", key = toHex(await sha256(ip));
-  if (suggestionAttempts.size > 5000) for (const [entry, state] of suggestionAttempts) if (state.until <= now) suggestionAttempts.delete(entry);
-  const attempts = suggestionAttempts.get(key) || { count: 0, until: now + 3600000 };
-  if (attempts.until <= now) { attempts.count = 0; attempts.until = now + 3600000; }
-  if (attempts.count >= 5) return json({ error: "وصلت إلى الحد المؤقت للاقتراحات. حاول لاحقًا." }, 429);
-  attempts.count++; suggestionAttempts.set(key, attempts);
+  const now = Date.now();
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip) return json({ error: "تعذر التحقق من مصدر الطلب." }, 400);
+  const ipHash = toHex(await sha256(ip));
+  const windowStart = Math.floor(now / 3600000) * 3600000;
+  const rate = await env.DB.prepare(
+    "INSERT INTO suggestion_rate_limits (ip_hash, window_start, request_count, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(ip_hash, window_start) DO UPDATE SET request_count = request_count + 1, updated_at = excluded.updated_at RETURNING request_count",
+  ).bind(ipHash, windowStart, now).first();
+  if (!rate || rate.request_count > 5) return json({ error: "وصلت إلى الحد المؤقت للاقتراحات. حاول لاحقًا." }, 429);
   await env.DB.prepare("INSERT INTO reader_suggestions (id, title, category, details, nickname, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
     .bind(randomHex(16), title, category, details, nickname || null, now).run();
   return json({ ok: true, message: "وصل اقتراحك، شكرًا لمساهمتك." }, 201);
@@ -389,9 +391,9 @@ async function handle(request, env) {
   if (path === "/api/health" && request.method === "GET") {
     try {
       const database = await env.DB.prepare(
-        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions', 'reader_suggestions')",
+        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions', 'reader_suggestions', 'suggestion_rate_limits')",
       ).first();
-      if (database?.tables_count !== 4) throw new Error("D1 schema health check failed");
+      if (database?.tables_count !== 5) throw new Error("D1 schema health check failed");
       return json({ name: "reading-friends-comments", status: "ok", database: "ok", version: "1.0.0" });
     } catch {
       return json({ name: "reading-friends-comments", status: "degraded", database: "unavailable", version: "1.0.0" }, 503);
@@ -436,6 +438,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?").bind(now),
       env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").bind(now),
+      env.DB.prepare("DELETE FROM suggestion_rate_limits WHERE window_start < ?").bind(now - 86400000),
     ]);
   },
 };
