@@ -377,7 +377,8 @@ async function submitReaderSubmission(request, env) {
   if (!["review", "summary", "impression"].includes(submissionType)) {
     return json({ error: "نوع المشاركة غير صالح." }, 400);
   }
-  if (content.length < 80 || content.length > 12000) {
+  const contentLength = [...content].length;
+  if (contentLength < 80 || contentLength > 12000) {
     return json({ error: "نص المشاركة يجب أن يكون بين 80 و12000 حرف." }, 400);
   }
   if (nickname.length > 40) return json({ error: "الاسم لا يمكن أن يتجاوز 40 حرفًا." }, 400);
@@ -539,7 +540,7 @@ async function readerSubmissionPage(request, env, slug) {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=60, s-maxage=300",
+      "cache-control": "public, max-age=0, s-maxage=60",
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
