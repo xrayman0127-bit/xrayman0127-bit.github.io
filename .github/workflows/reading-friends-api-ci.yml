@@ -1,0 +1,72 @@
+name: Reading Friends Comments Worker CI
+
+on:
+  push:
+    branches:
+      - feature/reading-friends-comments-v1
+    paths:
+      - "cloudflare/reading-friends-comments/**"
+      - ".github/workflows/reading-friends-api-ci.yml"
+  pull_request:
+    paths:
+      - "cloudflare/reading-friends-comments/**"
+      - ".github/workflows/reading-friends-api-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker and admin panel syntax
+        run: |
+          node --check cloudflare/reading-friends-comments/src/index.js
+          node --check cloudflare/reading-friends-comments/public/admin.js
+      - name: Run API tests
+        run: node --test cloudflare/reading-friends-comments/test/*.test.js
+      - name: Verify D1 migration and single-use challenge transaction
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("cloudflare/reading-friends-comments/migrations/0001_initial.sql").read_text())
+          now = 2000000000000
+          db.execute(
+              "INSERT INTO comment_challenges (id, nonce, article_path, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+              ("a" * 32, "b" * 48, "/posts/test/", now, now + 180000),
+          )
+          def consume_and_insert(comment_id):
+              db.execute(
+                  "UPDATE comment_challenges SET consumed = 1 WHERE id = ? AND consumed = 0 AND expires_at >= ?",
+                  ("a" * 32, now),
+              )
+              db.execute(
+                  "INSERT INTO comments (id, article_path, nickname, body, status, created_at) "
+                  "SELECT ?, ?, ?, ?, 'pending', ? WHERE changes() = 1",
+                  (comment_id, "/posts/test/", "قارئ", "تعليق تجريبي", now),
+              )
+              return db.execute("SELECT changes()").fetchone()[0]
+          assert consume_and_insert("1" * 32) == 1
+          assert consume_and_insert("2" * 32) == 0
+          assert db.execute("SELECT COUNT(*) FROM comments").fetchone()[0] == 1
+          print("D1 schema and single-use challenge transaction: PASS")
+          PY
+      - name: Validate Wrangler bundle without deploying
+        run: |
+          npm install --global wrangler@4.126.0
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'cloudflare/reading-friends-comments/wrangler.jsonc';
+          const temporary = 'cloudflare/reading-friends-comments/.wrangler.dry.jsonc';
+          const config = readFileSync(path, 'utf8').replace('SET_BY_DEPLOY_WORKFLOW', '00000000-0000-0000-0000-000000000000');
+          writeFileSync(temporary, config);
+          NODE
+          trap 'rm -f cloudflare/reading-friends-comments/.wrangler.dry.jsonc' EXIT
+          wrangler deploy --dry-run --config cloudflare/reading-friends-comments/.wrangler.dry.jsonc --outdir /tmp/reading-friends-worker
