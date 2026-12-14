@@ -5,6 +5,18 @@ import { webcrypto } from "node:crypto";
 
 globalThis.crypto ??= webcrypto;
 
+async function hmacHex(value, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function makeEnv() {
   const statements = [];
   const sessions = new Map();
@@ -128,7 +140,7 @@ function makeEnv() {
     },
   };
   return {
-    env: { DB, LIBRARY_DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10" },
+    env: { DB, LIBRARY_DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10", SESSION_SECRET: "c".repeat(64) },
     statements,
     sessions,
     rateCounts,
@@ -307,6 +319,8 @@ test("reader suggestions accept valid data and enforce a persistent per-IP limit
   assert.equal(blocked.status, 429);
   assert.equal(suggestions.size, 5);
   assert.equal([...rateCounts.values()][0], 6);
+  const suggestionRateWrite = statements.find((entry) => entry.sql.includes("suggestion_rate_limits"));
+  assert.equal(suggestionRateWrite.values[0], await hmacHex("198.51.100.8", env.SESSION_SECRET));
   assert.equal(statements.filter((entry) => entry.sql.includes("INSERT INTO reader_suggestions")).length, 5);
 });
 
@@ -387,6 +401,7 @@ test("Reader Library stores submissions as pending and limits each hashed source
   assert.equal([...libraryRateCounts.values()][0], 4);
   const rateWrite = libraryStatements.find((entry) => entry.sql.includes("reader_submission_rate_limits"));
   assert.equal(rateWrite.values[0].length, 64);
+  assert.equal(rateWrite.values[0], await hmacHex(ip, env.SESSION_SECRET));
   assert.notEqual(rateWrite.values[0], ip);
   assert.equal([...librarySubmissions.values()][0].status, "pending");
 });

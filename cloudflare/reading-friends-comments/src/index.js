@@ -314,7 +314,7 @@ async function submitSuggestion(request, env) {
   const now = Date.now();
   const ip = request.headers.get("CF-Connecting-IP");
   if (!ip) return json({ error: "تعذر التحقق من مصدر الطلب." }, 400);
-  const ipHash = toHex(await sha256(ip));
+  const ipHash = toHex(await hmac(ip, env.SESSION_SECRET));
   const windowStart = Math.floor(now / 3600000) * 3600000;
   const rate = await env.DB.prepare(
     "INSERT INTO suggestion_rate_limits (ip_hash, window_start, request_count, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(ip_hash, window_start) DO UPDATE SET request_count = request_count + 1, updated_at = excluded.updated_at RETURNING request_count",
@@ -398,7 +398,7 @@ async function submitReaderSubmission(request, env) {
   const ip = request.headers.get("CF-Connecting-IP");
   if (!ip) return json({ error: "تعذر التحقق من مصدر الطلب." }, 400);
   const now = Date.now();
-  const ipHash = toHex(await sha256(ip));
+  const ipHash = toHex(await hmac(ip, env.SESSION_SECRET));
   const windowStart = Math.floor(now / 3600000) * 3600000;
   const rate = await env.LIBRARY_DB.prepare(
     "INSERT INTO reader_submission_rate_limits (ip_hash, window_start, request_count, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(ip_hash, window_start) DO UPDATE SET request_count = request_count + 1, updated_at = excluded.updated_at RETURNING request_count",

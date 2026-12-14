@@ -32,7 +32,7 @@ Moderation API:
 - `DELETE /api/admin/library/submissions/:id` — permanently delete with `X-CSRF-Token`.
 - Admin panel: `/library-admin.html`.
 
-The public site displays only approved entries. Reader text is treated as plain text and escaped in public HTML; admin interfaces use DOM `textContent`, not HTML injection. Submissions are limited to three per hashed source address per hour; raw IP addresses are not written to the Reader Library D1 database. Old rate-limit rows are removed by the scheduled cleanup.
+The public site displays only approved entries. Reader text is treated as plain text and escaped in public HTML; admin interfaces use DOM `textContent`, not HTML injection. Submissions are limited to three per source address per hour; the database stores an HMAC keyed with the server secret rather than a raw or directly guessable IP hash. Old rate-limit rows are removed by the scheduled cleanup.
 
 ## Comments and suggestions
 
@@ -69,7 +69,7 @@ All moderation panels share the same signed, time-limited session and CSRF prote
 - SQL statements use bound parameters and inputs are length- and value-validated.
 - API CORS is restricted to the exact blog origin.
 - Admin sessions are revocable and purged after expiry.
-- Reader Library rate limiting stores a one-way hash only, not a raw IP address.
+- Reader Library and suggestion rate limiting store HMACs keyed with the server secret, not raw IP addresses or directly guessable plain hashes.
 
 ## Deployment
 
