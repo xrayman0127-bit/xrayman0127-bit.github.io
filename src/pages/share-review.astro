@@ -127,7 +127,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!form.reportValidity() || !status || !submitButton) return;
+    if (!form || !form.reportValidity() || !status || !submitButton) return;
     submitButton.disabled = true;
     status.textContent = "جارٍ إرسال مشاركتك…";
 
