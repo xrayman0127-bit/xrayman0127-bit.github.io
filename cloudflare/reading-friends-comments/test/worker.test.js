@@ -64,6 +64,8 @@ function makeEnv() {
     env: { DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10" },
     statements,
     sessions,
+    rateCounts,
+    suggestions,
   };
 }
 
