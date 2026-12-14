@@ -429,3 +429,18 @@ test("Reader Library moderation publishes only approved submissions and escapes 
   assert.ok(html.includes("&lt;script&gt;"));
   assert.equal(html.includes("<script>alert('x')</script>"), false);
 });
+
+test("Reader Library admin assets receive restrictive no-store security headers", async () => {
+  const { env } = makeEnv();
+  env.ASSETS = {
+    fetch: async () => new Response("library admin", {
+      headers: { "content-type": "text/html; charset=utf-8" },
+    }),
+  };
+  const response = await worker.fetch(new Request("https://api.example/library-admin.html"), env);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "library admin");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+});
