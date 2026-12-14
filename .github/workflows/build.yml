@@ -6,6 +6,7 @@ on:
       - main
       - feature/site-foundation
       - feature/reading-friends-comments-v1
+      - feature/reader-library-v1
   pull_request:
     branches:
       - main
@@ -34,6 +35,53 @@ jobs:
         run: npm install
       - name: Test comments and suggestions Worker
         run: node --test cloudflare/reading-friends-comments/test/worker.test.js
+      - name: Verify isolated Reader Library D1 schema
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+
+          migration = Path("cloudflare/reading-friends-comments/library-migrations/0001_reader_library.sql")
+          db = sqlite3.connect(":memory:")
+          db.executescript(migration.read_text(encoding="utf-8"))
+
+          tables = {
+              row[0] for row in db.execute(
+                  "SELECT name FROM sqlite_master WHERE type = 'table'"
+              )
+          }
+          assert {"reader_submissions", "reader_submission_rate_limits"} <= tables
+
+          sample = "نص مراجعة تجريبي طويل بما يكفي لاجتياز الحد الأدنى المطلوب في قاعدة البيانات. " * 2
+          db.execute(
+              "INSERT INTO reader_submissions "
+              "(id, book_title, book_author, submission_type, content, created_at) "
+              "VALUES (?, ?, ?, ?, ?, ?)",
+              ("a" * 32, "كتاب تجريبي", "مؤلف تجريبي", "review", sample, 1),
+          )
+          row = db.execute(
+              "SELECT status, rating, recommendation, spoiler FROM reader_submissions"
+          ).fetchone()
+          assert row == ("pending", None, None, 0)
+
+          try:
+              db.execute(
+                  "INSERT INTO reader_submissions "
+                  "(id, book_title, book_author, submission_type, content, created_at) "
+                  "VALUES (?, ?, ?, ?, ?, ?)",
+                  ("b" * 32, "كتاب آخر", "مؤلف", "invalid", sample, 2),
+              )
+          except sqlite3.IntegrityError:
+              pass
+          else:
+              raise AssertionError("Invalid submission type was accepted")
+
+          columns = {
+              row[1] for row in db.execute("PRAGMA table_info(reader_submission_rate_limits)")
+          }
+          assert "ip_hash" in columns and "ip_address" not in columns
+          print("Reader Library D1 schema and constraints: PASS")
+          PY
       - name: Build Astro site
         run: npm run build
       - name: Configure GitHub Pages
