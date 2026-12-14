@@ -23,6 +23,12 @@
       "database_name": "reading-friends-comments",
       "database_id": "SET_BY_DEPLOY_WORKFLOW",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "LIBRARY_DB",
+      "database_name": "reading-friends-library",
+      "database_id": "SET_BY_DEPLOY_WORKFLOW",
+      "migrations_dir": "library-migrations"
     }
   ]
 }
