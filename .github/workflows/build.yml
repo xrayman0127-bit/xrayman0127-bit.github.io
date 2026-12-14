@@ -33,8 +33,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Test comments and suggestions Worker
-        run: node --test cloudflare/reading-friends-comments/test/worker.test.js
+      - name: Test comments, suggestions, and Reader Library Worker
+        run: |
+          node --check cloudflare/reading-friends-comments/src/index.js
+          node --check cloudflare/reading-friends-comments/public/library-admin.js
+          node --test cloudflare/reading-friends-comments/test/worker.test.js
       - name: Verify isolated Reader Library D1 schema
         run: |
           python - <<'PY'
