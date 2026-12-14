@@ -344,6 +344,207 @@ async function moderateSuggestion(request, env, id) {
   return result.meta.changes ? json({ ok: true }) : json({ error: "الاقتراح غير موجود." }, 404);
 }
 
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+async function submitReaderSubmission(request, env) {
+  const data = await readJson(request, 16384);
+  if (!data) return json({ error: "تعذر قراءة المشاركة." }, 400);
+  if (typeof data.website === "string" && data.website.trim()) {
+    return json({ ok: true, message: "وصلت مشاركتك، وستراجعها الإدارة قبل النشر." }, 201);
+  }
+
+  const bookTitle = typeof data.bookTitle === "string" ? data.bookTitle.trim() : "";
+  const bookAuthor = typeof data.bookAuthor === "string" ? data.bookAuthor.trim() : "";
+  const submissionType = typeof data.type === "string" ? data.type : "";
+  const content = typeof data.content === "string" ? data.content.trim() : "";
+  const nickname = typeof data.nickname === "string" ? data.nickname.trim() : "";
+  const rating = data.rating === null || data.rating === "" || data.rating === undefined
+    ? null : Number(data.rating);
+  const recommendation = data.recommendation === null || data.recommendation === "" || data.recommendation === undefined
+    ? null : data.recommendation;
+
+  if (bookTitle.length < 1 || bookTitle.length > 160) {
+    return json({ error: "عنوان الكتاب مطلوب ولا يمكن أن يتجاوز 160 حرفًا." }, 400);
+  }
+  if (bookAuthor.length < 1 || bookAuthor.length > 120) {
+    return json({ error: "اسم المؤلف مطلوب ولا يمكن أن يتجاوز 120 حرفًا." }, 400);
+  }
+  if (!["review", "summary", "impression"].includes(submissionType)) {
+    return json({ error: "نوع المشاركة غير صالح." }, 400);
+  }
+  if (content.length < 80 || content.length > 12000) {
+    return json({ error: "نص المشاركة يجب أن يكون بين 80 و12000 حرف." }, 400);
+  }
+  if (nickname.length > 40) return json({ error: "الاسم لا يمكن أن يتجاوز 40 حرفًا." }, 400);
+  if (submissionType === "review" && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    return json({ error: "اختر تقييمًا من نجمة إلى خمس نجوم للمراجعة." }, 400);
+  }
+  if (submissionType !== "review" && rating !== null) {
+    return json({ error: "التقييم مخصص لمراجعات الكتب." }, 400);
+  }
+  if (recommendation !== null && !["yes", "no", "unsure"].includes(recommendation)) {
+    return json({ error: "قيمة التوصية غير صالحة." }, 400);
+  }
+  if (submissionType !== "review" && recommendation !== null) {
+    return json({ error: "التوصية مخصصة لمراجعات الكتب." }, 400);
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip) return json({ error: "تعذر التحقق من مصدر الطلب." }, 400);
+  const now = Date.now();
+  const ipHash = toHex(await sha256(ip));
+  const windowStart = Math.floor(now / 3600000) * 3600000;
+  const rate = await env.LIBRARY_DB.prepare(
+    "INSERT INTO reader_submission_rate_limits (ip_hash, window_start, request_count, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(ip_hash, window_start) DO UPDATE SET request_count = request_count + 1, updated_at = excluded.updated_at RETURNING request_count",
+  ).bind(ipHash, windowStart, now).first();
+  if (!rate || rate.request_count > 3) {
+    return json({ error: "وصلت إلى الحد المؤقت للمشاركات. حاول لاحقًا." }, 429);
+  }
+
+  const id = randomHex(16);
+  const slug = "reader-" + id.slice(0, 12);
+  await env.LIBRARY_DB.prepare(
+    "INSERT INTO reader_submissions (id, slug, book_title, book_author, submission_type, rating, recommendation, spoiler, content, nickname, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+  ).bind(
+    id, slug, bookTitle, bookAuthor, submissionType, rating, recommendation,
+    data.spoiler === true ? 1 : 0, content, nickname || null, now,
+  ).run();
+
+  return json({
+    ok: true,
+    message: "وصلت مشاركتك بنجاح. ستراجعها الإدارة قبل ظهورها في مكتبة القراء.",
+  }, 201);
+}
+
+async function publicReaderLibrary(request, env) {
+  const url = new URL(request.url);
+  const type = url.searchParams.get("type") || "";
+  const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+  const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit")) || 24));
+  if (type && !["review", "summary", "impression"].includes(type)) {
+    return json({ error: "نوع المشاركة غير صالح." }, 400);
+  }
+  const filters = ["status = 'approved'"];
+  const values = [];
+  if (type) {
+    filters.push("submission_type = ?");
+    values.push(type);
+  }
+  if (query) {
+    filters.push("(book_title LIKE ? OR book_author LIKE ?)");
+    values.push("%" + query + "%", "%" + query + "%");
+  }
+  const sql = "SELECT slug, book_title, book_author, submission_type, rating, recommendation, spoiler, substr(content, 1, 240) AS excerpt, nickname, published_at FROM reader_submissions WHERE " +
+    filters.join(" AND ") + " ORDER BY published_at DESC, id DESC LIMIT ?";
+  const rows = await env.LIBRARY_DB.prepare(sql).bind(...values, limit).all();
+  return json({ submissions: rows.results }, 200, {
+    "cache-control": "public, max-age=30, s-maxage=60",
+  });
+}
+
+async function adminReaderSubmissions(request, env) {
+  const auth = await requireAdmin(request, env);
+  if (auth.error) return auth.error;
+  const status = new URL(request.url).searchParams.get("status") || "pending";
+  if (!["pending", "approved", "rejected"].includes(status)) {
+    return json({ error: "حالة غير صالحة." }, 400);
+  }
+  const rows = await env.LIBRARY_DB.prepare(
+    "SELECT id, slug, book_title, book_author, submission_type, rating, recommendation, spoiler, content, nickname, status, created_at, moderated_at, published_at FROM reader_submissions WHERE status = ? ORDER BY created_at ASC LIMIT 100",
+  ).bind(status).all();
+  return json({ submissions: rows.results, csrf: auth.session.csrf });
+}
+
+async function moderateReaderSubmission(request, env, id) {
+  const auth = await requireAdmin(request, env, true);
+  if (auth.error) return auth.error;
+  if (!/^[a-f0-9]{32}$/.test(id)) return json({ error: "معرّف غير صالح." }, 400);
+  if (request.method === "DELETE") {
+    const result = await env.LIBRARY_DB.prepare(
+      "DELETE FROM reader_submissions WHERE id = ?",
+    ).bind(id).run();
+    return result.meta.changes ? json({ ok: true }) : json({ error: "المشاركة غير موجودة." }, 404);
+  }
+  const data = await readJson(request, 1024);
+  if (!["approved", "rejected"].includes(data?.status)) {
+    return json({ error: "الحالة المطلوبة غير صالحة." }, 400);
+  }
+  const now = Date.now();
+  const slug = "reader-" + id.slice(0, 12);
+  const result = await env.LIBRARY_DB.prepare(
+    "UPDATE reader_submissions SET status = ?, moderated_at = ?, published_at = CASE WHEN ? = 'approved' THEN ? ELSE NULL END, slug = CASE WHEN ? = 'approved' THEN COALESCE(slug, ?) ELSE slug END WHERE id = ?",
+  ).bind(data.status, now, data.status, now, data.status, slug, id).run();
+  return result.meta.changes ? json({ ok: true }) : json({ error: "المشاركة غير موجودة." }, 404);
+}
+
+async function readerSubmissionPage(request, env, slug) {
+  const item = await env.LIBRARY_DB.prepare(
+    "SELECT slug, book_title, book_author, submission_type, rating, recommendation, spoiler, content, nickname, published_at FROM reader_submissions WHERE slug = ? AND status = 'approved' LIMIT 1",
+  ).bind(slug).first();
+  if (!item) {
+    return new Response(
+      '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>المشاركة غير موجودة</title><body><h1>هذه المشاركة غير متاحة.</h1><a href="https://xrayman0127-bit.github.io/">العودة إلى أصدقاء القراءة</a></body></html>',
+      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-content-type-options": "nosniff" } },
+    );
+  }
+  const typeLabels = { review: "مراجعة كتاب", summary: "ملخص كتاب", impression: "انطباع قارئ" };
+  const title = escapeHtml(item.book_title);
+  const author = escapeHtml(item.book_author);
+  const contributor = escapeHtml(item.nickname || "قارئ من أصدقاء القراءة");
+  const description = escapeHtml(item.content.slice(0, 180));
+  const content = escapeHtml(item.content);
+  const typeLabel = typeLabels[item.submission_type] || "مشاركة قارئ";
+  const rating = item.rating ? '<p class="rating" aria-label="التقييم ' + item.rating + ' من 5">' + "★".repeat(item.rating) + "☆".repeat(5 - item.rating) + " <span>" + item.rating + "/5</span></p>" : "";
+  const spoiler = item.spoiler
+    ? '<p class="spoiler">تنبيه: تتضمن هذه المشاركة حرقًا لبعض أحداث الكتاب.</p>' : "";
+  const recommendationLabels = { yes: "ينصح به", no: "لا ينصح به", unsure: "لم يحدد رأيه" };
+  const recommendation = item.recommendation
+    ? '<p class="recommendation">التوصية: ' + recommendationLabels[item.recommendation] + "</p>" : "";
+  const date = new Date(item.published_at || Date.now()).toLocaleDateString("ar", {
+    year: "numeric", month: "long", day: "numeric",
+  });
+  const html = [
+    '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="robots" content="index,follow">',
+    '<meta name="description" content="' + description + '">',
+    '<meta property="og:type" content="article"><meta property="og:site_name" content="أصدقاء القراءة">',
+    '<meta property="og:title" content="' + title + ' — ' + typeLabel + '">',
+    '<meta property="og:description" content="' + description + '">',
+    '<title>' + title + ' — ' + typeLabel + ' | أصدقاء القراءة</title>',
+    '<style>',
+    ':root{color-scheme:dark;--bg:#0b1c1b;--surface:#122927;--text:#f1eee5;--muted:#b7c6bf;--border:#31504a;--accent:#d9a441}',
+    '*{box-sizing:border-box}body{margin:0;padding:32px 16px 60px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.95}',
+    'main{width:min(100%,820px);margin:auto}.brand{color:var(--accent);font-weight:700;text-decoration:none}',
+    'article{margin-top:28px;padding:clamp(20px,5vw,42px);border:1px solid var(--border);border-radius:20px;background:var(--surface)}',
+    '.eyebrow,.meta{color:var(--muted);font-size:.9rem}.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 24px}',
+    'h1{font-size:clamp(1.8rem,6vw,2.8rem);line-height:1.35;margin:10px 0}.content{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.05rem}',
+    '.rating{color:var(--accent);font-size:1.2rem}.rating span{color:var(--muted);font-size:.85rem}',
+    '.spoiler{padding:10px 14px;border-right:3px solid var(--accent);background:#2a3025;color:#f2d89b}',
+    '.recommendation{color:var(--muted)}.back{display:inline-block;margin-top:24px;color:var(--accent)}',
+    '</style></head><body><main><a class="brand" href="https://xrayman0127-bit.github.io/">أصدقاء القراءة</a>',
+    '<article><span class="eyebrow">' + typeLabel + '</span><h1>' + title + '</h1>',
+    '<div class="meta"><span>المؤلف: ' + author + '</span><span>المساهم: ' + contributor + '</span><time>' + escapeHtml(date) + '</time></div>',
+    rating, spoiler, recommendation, '<div class="content">' + content + '</div></article>',
+    '<a class="back" href="https://xrayman0127-bit.github.io/">العودة إلى المدونة</a></main></body></html>',
+  ].join("");
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=60, s-maxage=300",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
 async function adminComments(request, env) {
   const auth = await requireAdmin(request, env);
   if (auth.error) return auth.error;
@@ -393,8 +594,11 @@ async function handle(request, env) {
       const database = await env.DB.prepare(
         "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions', 'reader_suggestions', 'suggestion_rate_limits')",
       ).first();
-      if (database?.tables_count !== 5) throw new Error("D1 schema health check failed");
-      return json({ name: "reading-friends-comments", status: "ok", database: "ok", version: "1.0.0" });
+      const library = await env.LIBRARY_DB.prepare(
+        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('reader_submissions', 'reader_submission_rate_limits')",
+      ).first();
+      if (database?.tables_count !== 5 || library?.tables_count !== 2) throw new Error("D1 schema health check failed");
+      return json({ name: "reading-friends-comments", status: "ok", database: "ok", library_database: "ok", version: "1.1.0" });
     } catch {
       return json({ name: "reading-friends-comments", status: "degraded", database: "unavailable", version: "1.0.0" }, 503);
     }
@@ -403,6 +607,13 @@ async function handle(request, env) {
   if (path === "/api/comments" && request.method === "GET") return listComments(request, env);
   if (path === "/api/comments" && request.method === "POST") return submitComment(request, env);
   if (path === "/api/suggestions" && request.method === "POST") return submitSuggestion(request, env);
+  if (path === "/api/library/submissions" && request.method === "POST") return submitReaderSubmission(request, env);
+  if (path === "/api/library" && request.method === "GET") return publicReaderLibrary(request, env);
+  if (path === "/api/admin/library/submissions" && request.method === "GET") return adminReaderSubmissions(request, env);
+  const libraryAdminMatch = path.match(/^\\/api\\/admin\\/library\\/submissions\\/([a-f0-9]{32})$/);
+  if (libraryAdminMatch && (request.method === "PATCH" || request.method === "DELETE")) return moderateReaderSubmission(request, env, libraryAdminMatch[1]);
+  const libraryPageMatch = path.match(/^\\/library\\/(reader-[a-f0-9]{12})\\/?$/);
+  if (libraryPageMatch && request.method === "GET") return readerSubmissionPage(request, env, libraryPageMatch[1]);
   if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
   if (path === "/api/admin/comments" && request.method === "GET") return adminComments(request, env);
   if (path === "/api/admin/suggestions" && request.method === "GET") return adminSuggestions(request, env);
@@ -435,10 +646,14 @@ export default {
   },
   async scheduled(_controller, env) {
     const now = Date.now();
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?").bind(now),
-      env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").bind(now),
-      env.DB.prepare("DELETE FROM suggestion_rate_limits WHERE window_start < ?").bind(now - 86400000),
+    await Promise.all([
+      env.DB.batch([
+        env.DB.prepare("DELETE FROM comment_challenges WHERE expires_at < ?").bind(now),
+        env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").bind(now),
+        env.DB.prepare("DELETE FROM suggestion_rate_limits WHERE window_start < ?").bind(now - 86400000),
+      ]),
+      env.LIBRARY_DB.prepare("DELETE FROM reader_submission_rate_limits WHERE window_start < ?")
+        .bind(now - 86400000).run(),
     ]);
   },
 };
