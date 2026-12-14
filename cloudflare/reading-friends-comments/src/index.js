@@ -591,7 +591,9 @@ async function handle(request, env) {
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (path === "/admin" || path === "/admin/") return Response.redirect(new URL("/admin.html", request.url), 302);
-  if ((path === "/admin.html" || path === "/admin.js") && env.ASSETS) return serveAdminAsset(request, env);
+  if (["/admin.html", "/admin.js", "/library-admin.html", "/library-admin.js"].includes(path) && env.ASSETS) {
+    return serveAdminAsset(request, env);
+  }
   if (path === "/api/health" && request.method === "GET") {
     try {
       const database = await env.DB.prepare(
