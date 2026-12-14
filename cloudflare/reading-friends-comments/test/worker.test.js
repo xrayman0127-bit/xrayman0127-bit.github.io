@@ -10,6 +10,9 @@ function makeEnv() {
   const sessions = new Map();
   const rateCounts = new Map();
   const suggestions = new Map();
+  const libraryStatements = [];
+  const librarySubmissions = new Map();
+  const libraryRateCounts = new Map();
   const DB = {
     prepare(sql) {
       const statement = {
@@ -60,12 +63,78 @@ function makeEnv() {
     },
     batch: async (items) => items.map(() => ({ meta: { changes: 1 } })),
   };
+  const LIBRARY_DB = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          libraryStatements.push({ sql, values });
+          return {
+            sql,
+            values,
+            first: async () => {
+              if (sql.includes("sqlite_master")) return { tables_count: 2 };
+              if (sql.includes("RETURNING request_count")) {
+                const key = values[0] + ":" + values[1];
+                const count = (libraryRateCounts.get(key) || 0) + 1;
+                libraryRateCounts.set(key, count);
+                return { request_count: count };
+              }
+              if (sql.includes("FROM reader_submissions WHERE slug")) {
+                return [...librarySubmissions.values()].find(
+                  (item) => item.slug === values[0] && item.status === "approved",
+                ) || null;
+              }
+              return null;
+            },
+            run: async () => {
+              if (sql.includes("INSERT INTO reader_submissions")) {
+                librarySubmissions.set(values[0], {
+                  id: values[0], slug: values[1], book_title: values[2], book_author: values[3],
+                  submission_type: values[4], rating: values[5], recommendation: values[6],
+                  spoiler: values[7], content: values[8], nickname: values[9],
+                  status: "pending", created_at: values[10], published_at: null,
+                });
+                return { meta: { changes: 1 } };
+              }
+              if (sql.includes("UPDATE reader_submissions")) {
+                const item = librarySubmissions.get(values[6]);
+                if (!item) return { meta: { changes: 0 } };
+                item.status = values[0];
+                item.moderated_at = values[1];
+                item.published_at = values[2] === "approved" ? values[3] : null;
+                if (values[4] === "approved") item.slug = item.slug || values[5];
+                return { meta: { changes: 1 } };
+              }
+              if (sql.includes("DELETE FROM reader_submissions")) {
+                const existed = librarySubmissions.delete(values[0]);
+                return { meta: { changes: existed ? 1 : 0 } };
+              }
+              return { meta: { changes: 1 } };
+            },
+            all: async () => {
+              const rows = [...librarySubmissions.values()];
+              if (sql.includes("FROM reader_submissions")) {
+                if (sql.includes("status = 'approved'")) {
+                  return { results: rows.filter((item) => item.status === "approved").slice(0, values[values.length - 1]) };
+                }
+                return { results: rows.filter((item) => item.status === values[0]).slice(0, 100) };
+              }
+              return { results: [] };
+            },
+          };
+        },
+      };
+    },
+  };
   return {
-    env: { DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10" },
+    env: { DB, LIBRARY_DB, ALLOWED_ORIGIN: "https://xrayman0127-bit.github.io", POW_DIFFICULTY: "10" },
     statements,
     sessions,
     rateCounts,
     suggestions,
+    libraryStatements,
+    librarySubmissions,
+    libraryRateCounts,
   };
 }
 
@@ -77,7 +146,8 @@ test("health endpoint verifies service identity and D1 availability", async () =
     name: "reading-friends-comments",
     status: "ok",
     database: "ok",
-    version: "1.0.0",
+    library_database: "ok",
+    version: "1.1.0",
   });
   assert.equal(statements.length, 0);
 });
@@ -254,4 +324,107 @@ test("reader suggestion moderation requires a valid admin session and CSRF token
   const queue = await worker.fetch(new Request("https://api.example/api/admin/suggestions?status=implemented", { headers: { cookie } }), env);
   assert.equal(queue.status, 200);
   assert.equal((await queue.json()).suggestions.length, 1);
+});
+
+test("Reader Library rejects invalid submissions before writing to its D1 database", async () => {
+  const { env, libraryStatements } = makeEnv();
+  const response = await worker.fetch(new Request("https://api.example/api/library/submissions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.30" },
+    body: JSON.stringify({
+      bookTitle: "كتاب",
+      bookAuthor: "مؤلف",
+      type: "review",
+      rating: 7,
+      content: "نص قصير",
+    }),
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal(libraryStatements.length, 0);
+});
+
+test("Reader Library stores submissions as pending and limits each hashed source to three per hour", async () => {
+  const { env, libraryStatements, librarySubmissions, libraryRateCounts } = makeEnv();
+  const ip = "198.51.100.31";
+  const submit = () => worker.fetch(new Request("https://api.example/api/library/submissions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": ip },
+    body: JSON.stringify({
+      bookTitle: "كتاب تجريبي",
+      bookAuthor: "مؤلف تجريبي",
+      type: "review",
+      rating: 4,
+      recommendation: "yes",
+      spoiler: true,
+      nickname: "قارئ",
+      content: "مراجعة تجريبية طويلة بما يكفي لتجاوز الحد الأدنى المطلوب في نموذج المشاركة. ".repeat(2),
+      website: "",
+    }),
+  }), env);
+  for (let i = 0; i < 3; i++) assert.equal((await submit()).status, 201);
+  assert.equal((await submit()).status, 429);
+  assert.equal(librarySubmissions.size, 3);
+  assert.equal([...libraryRateCounts.values()][0], 4);
+  const rateWrite = libraryStatements.find((entry) => entry.sql.includes("reader_submission_rate_limits"));
+  assert.equal(rateWrite.values[0].length, 64);
+  assert.notEqual(rateWrite.values[0], ip);
+  assert.equal([...librarySubmissions.values()][0].status, "pending");
+});
+
+test("Reader Library moderation publishes only approved submissions and escapes public HTML", async () => {
+  const { env, librarySubmissions } = makeEnv();
+  env.ADMIN_PASSWORD = "a".repeat(32);
+  env.SESSION_SECRET = "b".repeat(64);
+  const content = ("<script>alert('x')</script> نص مراجعة تجريبية طويلة. ").repeat(3);
+  const submit = await worker.fetch(new Request("https://api.example/api/library/submissions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.32" },
+    body: JSON.stringify({
+      bookTitle: "كتاب آمن",
+      bookAuthor: "مؤلف آمن",
+      type: "review",
+      rating: 5,
+      content,
+    }),
+  }), env);
+  assert.equal(submit.status, 201);
+  const [id] = librarySubmissions.keys();
+
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: env.ADMIN_PASSWORD }),
+  }), env);
+  const loginData = await login.json();
+  const cookie = (login.headers.get("set-cookie") || "").split(";")[0];
+
+  const pending = await worker.fetch(new Request("https://api.example/api/admin/library/submissions?status=pending", {
+    headers: { cookie },
+  }), env);
+  assert.equal(pending.status, 200);
+  assert.equal((await pending.json()).submissions.length, 1);
+
+  const publicBefore = await worker.fetch(new Request("https://api.example/api/library"), env);
+  assert.equal((await publicBefore.json()).submissions.length, 0);
+
+  const approve = await worker.fetch(new Request("https://api.example/api/admin/library/submissions/" + id, {
+    method: "PATCH",
+    headers: { cookie, "x-csrf-token": loginData.csrf, "content-type": "application/json" },
+    body: JSON.stringify({ status: "approved" }),
+  }), env);
+  assert.equal(approve.status, 200);
+  const item = librarySubmissions.get(id);
+  assert.equal(item.status, "approved");
+  assert.match(item.slug, /^reader-[a-f0-9]{12}$/);
+
+  const publicAfter = await worker.fetch(new Request("https://api.example/api/library"), env);
+  const publicData = await publicAfter.json();
+  assert.equal(publicData.submissions.length, 1);
+  assert.equal(publicData.submissions[0].slug, item.slug);
+
+  const page = await worker.fetch(new Request("https://api.example/library/" + item.slug), env);
+  const html = await page.text();
+  assert.equal(page.status, 200);
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.equal(html.includes("<script>alert('x')</script>"), false);
 });
