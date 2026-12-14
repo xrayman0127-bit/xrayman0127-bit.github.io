@@ -66,6 +66,7 @@ function makeEnv() {
   const LIBRARY_DB = {
     prepare(sql) {
       return {
+        first: async () => sql.includes("sqlite_master") ? { tables_count: 2 } : null,
         bind(...values) {
           libraryStatements.push({ sql, values });
           return {
