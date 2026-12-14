@@ -352,7 +352,7 @@ function escapeHtml(value) {
 }
 
 async function submitReaderSubmission(request, env) {
-  const data = await readJson(request, 16384);
+  const data = await readJson(request, 65536);
   if (!data) return json({ error: "تعذر قراءة المشاركة." }, 400);
   if (typeof data.website === "string" && data.website.trim()) {
     return json({ ok: true, message: "وصلت مشاركتك، وستراجعها الإدارة قبل النشر." }, 201);
@@ -610,9 +610,9 @@ async function handle(request, env) {
   if (path === "/api/library/submissions" && request.method === "POST") return submitReaderSubmission(request, env);
   if (path === "/api/library" && request.method === "GET") return publicReaderLibrary(request, env);
   if (path === "/api/admin/library/submissions" && request.method === "GET") return adminReaderSubmissions(request, env);
-  const libraryAdminMatch = path.match(/^\\/api\\/admin\\/library\\/submissions\\/([a-f0-9]{32})$/);
+  const libraryAdminMatch = path.match(/^\/api\/admin\/library\/submissions\/([a-f0-9]{32})$/);
   if (libraryAdminMatch && (request.method === "PATCH" || request.method === "DELETE")) return moderateReaderSubmission(request, env, libraryAdminMatch[1]);
-  const libraryPageMatch = path.match(/^\\/library\\/(reader-[a-f0-9]{12})\\/?$/);
+  const libraryPageMatch = path.match(/^\/library\/(reader-[a-f0-9]{12})\/?$/);
   if (libraryPageMatch && request.method === "GET") return readerSubmissionPage(request, env, libraryPageMatch[1]);
   if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
   if (path === "/api/admin/comments" && request.method === "GET") return adminComments(request, env);
