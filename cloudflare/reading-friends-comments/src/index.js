@@ -404,7 +404,7 @@ async function handle(request, env) {
   if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
   if (path === "/api/admin/comments" && request.method === "GET") return adminComments(request, env);
   if (path === "/api/admin/suggestions" && request.method === "GET") return adminSuggestions(request, env);
-  const suggestionMatch = path.match(/^\\/api\\/admin\\/suggestions\\/([a-f0-9]{32})$/);
+  const suggestionMatch = path.match(/^\/api\/admin\/suggestions\/([a-f0-9]{32})$/);
   if (suggestionMatch && (request.method === "PATCH" || request.method === "DELETE")) return moderateSuggestion(request, env, suggestionMatch[1]);
   const match = path.match(/^\/api\/admin\/comments\/([a-f0-9]{32})$/);
   if (match && (request.method === "PATCH" || request.method === "DELETE")) return moderateComment(request, env, match[1]);
