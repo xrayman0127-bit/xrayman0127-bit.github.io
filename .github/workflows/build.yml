@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Test comments and suggestions Worker
+        run: node --test cloudflare/reading-friends-comments/test/worker.test.js
       - name: Build Astro site
         run: npm run build
       - name: Configure GitHub Pages

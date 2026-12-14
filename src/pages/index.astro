@@ -180,6 +180,11 @@ const nextEvent = readingEvents
     </section>
   )}
 
+  <section class="container reader-suggestions" aria-labelledby="reader-suggestions-title">
+    <div><span class="eyebrow">مساحة مفتوحة لأفكاركم</span><h2 id="reader-suggestions-title">ما الفكرة التي تتمنى أن نضيفها؟</h2><p>اقترح كتابًا أو لقاءً أو نشاطًا أو تحسينًا للمدونة. نراجع اقتراحات القراء وندرس ما يناسب مجتمعنا.</p></div>
+    <a class="button button-primary" href={`${basePath}suggestions/`}>أرسل اقتراحك</a>
+  </section>
+
   <section class="container community" id="community">
     <span class="eyebrow">نقرأ معاً</span>
     <h2>القراءة أجمل حين تصبح حواراً.</h2>
@@ -304,6 +309,12 @@ const nextEvent = readingEvents
 </script>
 
 <style>
+  .reader-suggestions { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-block: 36px; padding: clamp(22px, 4vw, 34px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .reader-suggestions h2 { margin: 6px 0; font-size: clamp(1.3rem, 3vw, 1.8rem); }
+  .reader-suggestions p { margin: 0; color: var(--text-muted); line-height: 1.9; }
+  .reader-suggestions .button { flex: 0 0 auto; }
+  @media (max-width: 620px) { .reader-suggestions { align-items: stretch; flex-direction: column; } .reader-suggestions .button { width: 100%; } }
+
   .featured-block {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(180px, 250px);

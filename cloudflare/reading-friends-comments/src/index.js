@@ -9,6 +9,7 @@ const JSON_HEADERS = {
 const encoder = new TextEncoder();
 const loginAttempts = new Map();
 const challengeAttempts = new Map();
+const suggestionAttempts = new Map();
 const SESSION_COOKIE = "__Host-rf_admin";
 
 function json(data, status = 200, headers = {}) {
@@ -298,6 +299,49 @@ async function requireAdmin(request, env, mutation = false) {
   return { session };
 }
 
+
+async function submitSuggestion(request, env) {
+  const data = await readJson(request, 4096);
+  if (!data) return json({ error: "تعذر قراءة الطلب." }, 400);
+  if (typeof data.website === "string" && data.website.trim()) return json({ ok: true, message: "وصل اقتراحك، شكرًا لمساهمتك." }, 201);
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+  const category = typeof data.category === "string" ? data.category : "";
+  const details = typeof data.details === "string" ? data.details.trim() : "";
+  const nickname = typeof data.nickname === "string" ? data.nickname.trim() : "";
+  if (title.length < 5 || title.length > 100) return json({ error: "عنوان الاقتراح يجب أن يكون بين 5 و100 حرف." }, 400);
+  if (!["books", "events", "community", "website", "other"].includes(category)) return json({ error: "نوع الاقتراح غير صالح." }, 400);
+  if (details.length < 10 || details.length > 1500) return json({ error: "التفاصيل يجب أن تكون بين 10 و1500 حرف." }, 400);
+  if (nickname.length > 40) return json({ error: "الاسم لا يمكن أن يتجاوز 40 حرفًا." }, 400);
+  const now = Date.now(), ip = request.headers.get("CF-Connecting-IP") || "unknown", key = toHex(await sha256(ip));
+  if (suggestionAttempts.size > 5000) for (const [entry, state] of suggestionAttempts) if (state.until <= now) suggestionAttempts.delete(entry);
+  const attempts = suggestionAttempts.get(key) || { count: 0, until: now + 3600000 };
+  if (attempts.until <= now) { attempts.count = 0; attempts.until = now + 3600000; }
+  if (attempts.count >= 5) return json({ error: "وصلت إلى الحد المؤقت للاقتراحات. حاول لاحقًا." }, 429);
+  attempts.count++; suggestionAttempts.set(key, attempts);
+  await env.DB.prepare("INSERT INTO reader_suggestions (id, title, category, details, nickname, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
+    .bind(randomHex(16), title, category, details, nickname || null, now).run();
+  return json({ ok: true, message: "وصل اقتراحك، شكرًا لمساهمتك." }, 201);
+}
+async function adminSuggestions(request, env) {
+  const auth = await requireAdmin(request, env); if (auth.error) return auth.error;
+  const status = new URL(request.url).searchParams.get("status") || "pending";
+  if (!["pending", "considering", "implemented", "rejected"].includes(status)) return json({ error: "حالة غير صالحة." }, 400);
+  const rows = await env.DB.prepare("SELECT id, title, category, details, nickname, status, created_at FROM reader_suggestions WHERE status = ? ORDER BY created_at ASC LIMIT 100").bind(status).all();
+  return json({ suggestions: rows.results, csrf: auth.session.csrf });
+}
+async function moderateSuggestion(request, env, id) {
+  const auth = await requireAdmin(request, env, true); if (auth.error) return auth.error;
+  if (!/^[a-f0-9]{32}$/.test(id)) return json({ error: "معرّف غير صالح." }, 400);
+  if (request.method === "DELETE") {
+    const result = await env.DB.prepare("DELETE FROM reader_suggestions WHERE id = ?").bind(id).run();
+    return result.meta.changes ? json({ ok: true }) : json({ error: "الاقتراح غير موجود." }, 404);
+  }
+  const data = await readJson(request, 1024);
+  if (!["considering", "implemented", "rejected"].includes(data?.status)) return json({ error: "حالة غير صالحة." }, 400);
+  const result = await env.DB.prepare("UPDATE reader_suggestions SET status = ?, moderated_at = ? WHERE id = ?").bind(data.status, Date.now(), id).run();
+  return result.meta.changes ? json({ ok: true }) : json({ error: "الاقتراح غير موجود." }, 404);
+}
+
 async function adminComments(request, env) {
   const auth = await requireAdmin(request, env);
   if (auth.error) return auth.error;
@@ -345,9 +389,9 @@ async function handle(request, env) {
   if (path === "/api/health" && request.method === "GET") {
     try {
       const database = await env.DB.prepare(
-        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions')",
+        "SELECT COUNT(*) AS tables_count FROM sqlite_master WHERE type = 'table' AND name IN ('comments', 'comment_challenges', 'admin_sessions', 'reader_suggestions')",
       ).first();
-      if (database?.tables_count !== 3) throw new Error("D1 schema health check failed");
+      if (database?.tables_count !== 4) throw new Error("D1 schema health check failed");
       return json({ name: "reading-friends-comments", status: "ok", database: "ok", version: "1.0.0" });
     } catch {
       return json({ name: "reading-friends-comments", status: "degraded", database: "unavailable", version: "1.0.0" }, 503);
@@ -356,8 +400,12 @@ async function handle(request, env) {
   if (path === "/api/challenge" && request.method === "GET") return issueChallenge(request, env);
   if (path === "/api/comments" && request.method === "GET") return listComments(request, env);
   if (path === "/api/comments" && request.method === "POST") return submitComment(request, env);
+  if (path === "/api/suggestions" && request.method === "POST") return submitSuggestion(request, env);
   if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
   if (path === "/api/admin/comments" && request.method === "GET") return adminComments(request, env);
+  if (path === "/api/admin/suggestions" && request.method === "GET") return adminSuggestions(request, env);
+  const suggestionMatch = path.match(/^\/api\/admin\/suggestions\/([a-f0-9]{32})$/);
+  if (suggestionMatch && (request.method === "PATCH" || request.method === "DELETE")) return moderateSuggestion(request, env, suggestionMatch[1]);
   const match = path.match(/^\/api\/admin\/comments\/([a-f0-9]{32})$/);
   if (match && (request.method === "PATCH" || request.method === "DELETE")) return moderateComment(request, env, match[1]);
   if (path === "/api/admin/logout" && request.method === "POST") {

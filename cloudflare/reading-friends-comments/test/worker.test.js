@@ -11,7 +11,7 @@ function makeEnv() {
   const DB = {
     prepare(sql) {
       const statement = {
-        first: async () => sql.includes("sqlite_master") ? { tables_count: 3 } : null,
+        first: async () => sql.includes("sqlite_master") ? { tables_count: 4 } : null,
         bind(...values) {
           statements.push({ sql, values });
           return {
@@ -167,4 +167,15 @@ test("public comment pagination returns a stable base64url cursor", async () => 
   const normalized = data.nextCursor.replace(/-/g, "+").replace(/_/g, "/");
   const decoded = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
   assert.equal(decoded, "2000:" + "b".repeat(32));
+});
+
+test("reader suggestions validate input before database writes", async () => {
+  const { env, statements } = makeEnv();
+  const response = await worker.fetch(new Request("https://api.example/api/suggestions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
+    body: JSON.stringify({ title: "فكرة", category: "events", details: "اقتراح فعالية للقراء" }),
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal(statements.length, 0);
 });
