@@ -437,8 +437,8 @@ async function publicReaderLibrary(request, env) {
     values.push(type);
   }
   if (query) {
-    filters.push("(book_title LIKE ? OR book_author LIKE ?)");
-    values.push("%" + query + "%", "%" + query + "%");
+    filters.push("(instr(book_title, ?) > 0 OR instr(book_author, ?) > 0)");
+    values.push(query, query);
   }
   const sql = "SELECT slug, book_title, book_author, submission_type, rating, recommendation, spoiler, substr(content, 1, 240) AS excerpt, nickname, published_at FROM reader_submissions WHERE " +
     filters.join(" AND ") + " ORDER BY published_at DESC, id DESC LIMIT ?";
