@@ -423,6 +423,11 @@ test("Reader Library moderation publishes only approved submissions and escapes 
   assert.equal(publicData.submissions.length, 1);
   assert.equal(publicData.submissions[0].slug, item.slug);
 
+  const searchResponse = await worker.fetch(new Request("https://api.example/api/library?q=" + encodeURIComponent("كتاب آمن")), env);
+  const searchData = await searchResponse.json();
+  assert.equal(searchResponse.status, 200);
+  assert.equal(searchData.submissions[0].slug, item.slug);
+
   const page = await worker.fetch(new Request("https://api.example/library/" + item.slug), env);
   const html = await page.text();
   assert.equal(page.status, 200);
