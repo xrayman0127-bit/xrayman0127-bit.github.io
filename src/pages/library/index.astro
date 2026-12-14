@@ -1,0 +1,159 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const apiUrl = "https://reading-friends-comments.xrayman0127-12c.workers.dev";
+---
+<BaseLayout
+  title="مكتبة القراء | أصدقاء القراءة"
+  description="مراجعات وملخصات وانطباعات كتب كتبها قراء أصدقاء القراءة، بعد مراجعتها واعتمادها."
+>
+  <section class="library-hero container">
+    <span class="eyebrow">أصوات القراء وتجاربهم</span>
+    <h1>مكتبة القراء</h1>
+    <p>هنا تلتقي قراءاتنا المختلفة. تصفّح مراجعات الكتب وملخصاتها وانطباعات القراء، وافتح أي مشاركة في صفحة مستقلة يمكنك الرجوع إليها ومشاركتها.</p>
+    <a class="button button-primary" href="/share-review/">شارك قراءتك</a>
+  </section>
+
+  <section class="library-section container" aria-labelledby="library-list-title">
+    <div class="library-heading">
+      <div>
+        <span class="eyebrow">مساهمات المجتمع</span>
+        <h2 id="library-list-title">اكتشف ما قرأه الآخرون</h2>
+      </div>
+      <a href="/share-review/" class="text-link">أضف مشاركة جديدة ←</a>
+    </div>
+
+    <form id="library-filter" class="library-filter" role="search">
+      <label>
+        <span>ابحث عن كتاب أو مؤلف</span>
+        <input id="library-query" type="search" maxlength="100" placeholder="عنوان الكتاب أو اسم المؤلف" autocomplete="off">
+      </label>
+      <label>
+        <span>نوع المشاركة</span>
+        <select id="library-type">
+          <option value="">كل المشاركات</option>
+          <option value="review">مراجعات الكتب</option>
+          <option value="summary">ملخصات الكتب</option>
+          <option value="impression">انطباعات القراء</option>
+        </select>
+      </label>
+      <button class="button button-secondary" type="submit">بحث</button>
+    </form>
+
+    <p id="library-status" class="library-status" role="status" aria-live="polite">جارٍ تحميل مكتبة القراء…</p>
+    <div id="library-grid" class="library-grid" aria-live="polite"></div>
+  </section>
+</BaseLayout>
+
+<script>
+  const API = "https://reading-friends-comments.xrayman0127-12c.workers.dev";
+  const form = document.querySelector<HTMLFormElement>("#library-filter");
+  const queryInput = document.querySelector<HTMLInputElement>("#library-query");
+  const typeInput = document.querySelector<HTMLSelectElement>("#library-type");
+  const status = document.querySelector<HTMLElement>("#library-status");
+  const grid = document.querySelector<HTMLElement>("#library-grid");
+
+  const labels: Record<string, string> = {
+    review: "مراجعة كتاب",
+    summary: "ملخص كتاب",
+    impression: "انطباع قارئ",
+  };
+
+  function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text: string) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  function render(items: Array<Record<string, unknown>>) {
+    grid?.replaceChildren();
+    if (!items.length) {
+      grid?.append(node("p", "library-empty", "لا توجد مشاركات منشورة تطابق بحثك حتى الآن."));
+      return;
+    }
+
+    for (const item of items) {
+      const card = node("article", "library-card", "");
+      const type = node("span", "library-type", labels[String(item.submission_type)] || "مشاركة قارئ");
+      const title = node("h3", "library-card-title", String(item.book_title || "كتاب بلا عنوان"));
+      const author = node("p", "library-book-author", "المؤلف: " + String(item.book_author || "غير محدد"));
+      const excerpt = node("p", "library-excerpt", String(item.excerpt || ""));
+      const meta = node("div", "library-meta", "");
+      meta.append(node("span", "", String(item.nickname || "قارئ من المجتمع")));
+      if (item.rating) meta.append(node("span", "library-rating", "التقييم: " + String(item.rating) + "/5"));
+      if (item.spoiler) meta.append(node("span", "library-spoiler", "يتضمن حرقًا"));
+      const link = node("a", "library-read-link", "افتح المشاركة كاملة ←");
+      link.href = API + "/library/" + encodeURIComponent(String(item.slug));
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(type, title, author, excerpt, meta, link);
+      grid?.append(card);
+    }
+  }
+
+  async function load() {
+    if (!status || !grid) return;
+    status.textContent = "جارٍ تحميل المشاركات…";
+    grid.replaceChildren();
+    const params = new URLSearchParams({ limit: "30" });
+    if (typeInput?.value) params.set("type", typeInput.value);
+    if (queryInput?.value.trim()) params.set("q", queryInput.value.trim());
+    try {
+      const response = await fetch(API + "/api/library?" + params.toString(), {
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة القراء.");
+      const items = Array.isArray(data.submissions) ? data.submissions : [];
+      render(items);
+      status.textContent = "المشاركات المنشورة: " + items.length;
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "حدث خطأ أثناء تحميل المكتبة.";
+      grid.replaceChildren();
+    }
+  }
+
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    load();
+  });
+  load();
+</script>
+
+<style>
+  .library-hero {
+    margin-top: 38px;
+    padding: clamp(26px, 6vw, 54px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--surface), var(--bg));
+  }
+  .library-hero h1 { margin: 8px 0; font-size: clamp(2rem, 6vw, 3rem); }
+  .library-hero p { max-width: 760px; color: var(--text-muted); line-height: 2; }
+  .library-hero .button { margin-top: 10px; }
+  .library-section { padding-block: 42px 70px; }
+  .library-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:22px; }
+  .library-heading h2 { margin:5px 0 0; }
+  .text-link,.library-read-link { color:var(--primary); font-weight:700; }
+  .library-filter { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,.55fr) auto; gap:12px; align-items:end; padding:18px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); }
+  .library-filter label { display:grid; gap:6px; color:var(--text-muted); font-size:.9rem; }
+  .library-filter input,.library-filter select { width:100%; min-height:46px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text-main); }
+  .library-status { min-height:28px; margin:20px 0 12px; color:var(--text-muted); }
+  .library-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .library-card { min-width:0; padding:20px; border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+  .library-type { color:var(--accent); font-size:.86rem; font-weight:700; }
+  .library-card-title { margin:8px 0 4px; font-size:1.25rem; }
+  .library-book-author,.library-meta { color:var(--text-muted); font-size:.9rem; }
+  .library-excerpt { color:var(--text-main); line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .library-meta { display:flex; flex-wrap:wrap; gap:8px 14px; margin:14px 0; }
+  .library-rating { color:var(--accent); }
+  .library-spoiler { color:var(--accent); }
+  .library-read-link { display:inline-block; margin-top:4px; }
+  .library-empty { grid-column:1/-1; padding:28px; border:1px dashed var(--border); border-radius:14px; color:var(--text-muted); text-align:center; }
+  @media(max-width:680px) {
+    .library-filter { grid-template-columns:1fr; }
+    .library-grid { grid-template-columns:1fr; }
+    .library-heading { align-items:start; flex-direction:column; }
+  }
+</style>
