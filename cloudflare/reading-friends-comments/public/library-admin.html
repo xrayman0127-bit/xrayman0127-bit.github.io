@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إدارة مكتبة القراء | أصدقاء القراءة</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1c1b;--surface:#122927;--surface2:#183431;--text:#f1eee5;--muted:#b7c6bf;--border:#31504a;--accent:#d9a441;--danger:#e28a80}
+*{box-sizing:border-box}body{min-width:320px;margin:0;padding:24px 16px 60px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.8}
+main{width:min(100%,900px);margin:auto}header{text-align:center;margin:12px 0 28px}.brand{color:var(--accent);font-weight:700;text-decoration:none}
+h1{font-size:clamp(1.5rem,5vw,2.1rem)}.panel{padding:clamp(16px,4vw,26px);border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+label{display:block;color:var(--muted)}input,select{width:100%;min-height:46px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+button{min-height:42px;padding:8px 15px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:#172622;font:inherit;font-weight:700}
+button.secondary{border-color:var(--border);background:transparent;color:var(--text)}button.danger{border-color:#8e4c48;background:transparent;color:var(--danger)}
+button:disabled{opacity:.5}.toolbar,.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.toolbar{justify-content:space-between;margin-bottom:16px}
+.toolbar label{display:flex;align-items:center;gap:8px}.toolbar select{width:auto}.items{display:grid;gap:14px}
+.item{padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface2)}.meta{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--muted);font-size:.84rem}
+.item h2{margin:10px 0 0;font-size:1.25rem}.book-meta{color:var(--muted);margin:4px 0 14px}.content{white-space:pre-wrap;overflow-wrap:anywhere}
+.notice{padding:9px 12px;border-right:3px solid var(--accent);background:#2a3025;color:#f2d89b}.rating{color:var(--accent)}
+.actions{margin-top:14px}.message{min-height:24px;color:var(--muted)}.empty{text-align:center;padding:24px;color:var(--muted)}
+a{color:var(--accent)}[hidden]{display:none!important}
+</style>
+<script src="/library-admin.js" defer></script>
+</head>
+<body>
+<main>
+<header><a class="brand" href="https://xrayman0127-bit.github.io/">أصدقاء القراءة</a><h1>إدارة مكتبة القراء</h1><p>مراجعة المشاركات قبل نشرها في المكتبة العامة.</p></header>
+<section id="login" class="panel">
+<h2>تسجيل الدخول</h2>
+<form id="login-form">
+<label for="password">كلمة مرور الإدارة</label>
+<input id="password" type="password" autocomplete="current-password" minlength="24" required>
+<p id="login-message" class="message" role="status"></p>
+<button id="login-button">دخول</button>
+</form>
+</section>
+<section id="app" class="panel" hidden>
+<div class="toolbar">
+<label>حالة المشاركات
+<select id="filter"><option value="pending">بانتظار المراجعة</option><option value="approved">منشورة</option><option value="rejected">مرفوضة</option></select>
+</label>
+<div class="actions"><button id="refresh" class="secondary" type="button">تحديث</button><button id="logout" class="secondary" type="button">تسجيل الخروج</button></div>
+</div>
+<p id="message" class="message" role="status" aria-live="polite"></p>
+<div id="items" class="items"></div>
+<p><a href="/admin.html">إدارة التعليقات</a> · <a href="/suggestions-admin.html">إدارة الاقتراحات</a></p>
+</section>
+</main>
+</body>
+</html>

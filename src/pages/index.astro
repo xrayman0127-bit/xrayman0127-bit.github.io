@@ -193,12 +193,10 @@ const nextEvent = readingEvents
       وترشيحات جديدة. نؤمن بأن اختلاف الانطباعات يثري القراءة، وأن النقاش
       الهادئ يمنح الكتاب حياة أخرى بعد الصفحة الأخيرة. وتلتقي مجموعة أصدقاء القراءة أيام الجمعة لتبادل الانطباعات وفتح نقاشات حول الكتب.
     </p>
-    <a
-      class="button button-primary community-submit"
-      href="https://docs.google.com/forms/d/e/1FAIpQLScURjf40PDqMpe9-OPrTC2NBqXIFurGnY9lHc8q8iKPyddnPw/viewform?usp=dialog"
-      target="_blank"
-      rel="noopener noreferrer"
-    >شارك مراجعتك</a>
+    <div class="community-submit-actions">
+      <a class="button button-primary community-submit" href={`${basePath}share-review/`}>شارك مراجعتك</a>
+      <a class="button button-secondary" href={`${basePath}library/`}>تصفّح مكتبة القراء</a>
+    </div>
   </section>
 
   {nextEvent && (
@@ -530,5 +528,8 @@ const nextEvent = readingEvents
   .program-card p { margin:0 0 18px; color:var(--text-muted); font-size:.9rem; line-height:1.85; }
   .program-link { margin-top:auto; color:var(--primary); font-size:.86rem; font-weight:700; }
   @media(max-width:760px) { .program-grid { grid-template-columns:1fr; } .program-card { min-height:0; } }
+
+  .community-submit-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+  @media(max-width:520px) { .community-submit-actions { align-items:stretch; flex-direction:column; } .community-submit-actions .button { width:fit-content; } }
 
 </style>
