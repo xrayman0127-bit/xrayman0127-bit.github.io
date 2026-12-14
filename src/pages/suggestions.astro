@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="اقتراحات القراء | أصدقاء القراءة" description="شارك أصدقاء القراءة فكرة أو اقتراحًا لتطوير الكتب والأنشطة والمجتمع والمدونة.">
+<section class="suggestions-page container">
+<span class="eyebrow">صوتك يصنع فرقًا</span><h1>مساحة اقتراحات القراء</h1>
+<p class="intro">اقترح كتابًا أو نشاطًا أو فكرة للقاء أو تحسينًا للمدونة. لا تُنشر الاقتراحات للعامة، وتراجعها إدارة المجتمع.</p>
+<form id="suggestion-form" class="suggestion-form">
+<label for="suggestion-title">عنوان الاقتراح</label><input id="suggestion-title" name="title" minlength="5" maxlength="100" required placeholder="اكتب الفكرة في جملة واضحة">
+<label for="suggestion-category">نوع الاقتراح</label><select id="suggestion-category" name="category"><option value="books">كتاب أو قراءة</option><option value="events">لقاء أو فعالية</option><option value="community">أنشطة المجتمع</option><option value="website">المدونة وتجربة الموقع</option><option value="other">اقتراح آخر</option></select>
+<label for="suggestion-details">اشرح اقتراحك</label><textarea id="suggestion-details" name="details" minlength="10" maxlength="1500" rows="6" required placeholder="ما الفكرة؟ ولماذا تعتقد أنها ستفيد أصدقاء القراءة؟"></textarea>
+<label for="suggestion-nickname">اسمك (اختياري)</label><input id="suggestion-nickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="يمكنك تركه فارغًا">
+<div class="website-field" aria-hidden="true"><label for="suggestion-website">اترك هذا الحقل فارغًا</label><input id="suggestion-website" name="website" tabindex="-1" autocomplete="off"></div>
+<button class="button button-primary" type="submit">إرسال الاقتراح</button><p id="suggestion-status" role="status" aria-live="polite"></p>
+</form><p class="privacy-note">لا نطلب بريدك الإلكتروني. الاسم اختياري ولا يظهر الاقتراح للعامة. لا ترسل معلومات شخصية حساسة.</p><a href="../">العودة إلى الصفحة الرئيسية</a>
+</section></BaseLayout>
+<script>
+const form=document.querySelector("#suggestion-form"),status=document.querySelector("#suggestion-status"),submit=form?.querySelector('button[type="submit"]');
+form?.addEventListener("submit",async event=>{event.preventDefault();if(!form.reportValidity()||!submit||!status)return;submit.disabled=true;status.textContent="جارٍ إرسال اقتراحك…";const data=Object.fromEntries(new FormData(form).entries());try{const response=await fetch("https://reading-friends-comments.xrayman0127-12c.workers.dev/api/suggestions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر إرسال الاقتراح.");form.reset();status.textContent=result.message||"وصل اقتراحك، شكرًا لمساهمتك.";}catch(error){status.textContent=error instanceof Error?error.message:"تعذر إرسال الاقتراح. حاول لاحقًا.";}finally{submit.disabled=false;}});
+</script>
+<style>
+.suggestions-page{width:min(100% - 32px,760px);margin:clamp(34px,7vw,72px) auto}.suggestions-page h1{margin:8px 0;font-size:clamp(1.8rem,5vw,2.6rem)}.intro,.privacy-note{color:var(--text-muted);line-height:2}.suggestion-form{display:grid;gap:10px;margin-top:28px;padding:clamp(18px,4vw,30px);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}.suggestion-form label{margin-top:8px;font-weight:700}.suggestion-form input,.suggestion-form select,.suggestion-form textarea{width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text-main);font:inherit}.suggestion-form textarea{resize:vertical}.suggestion-form :is(input,select,textarea):focus-visible{outline:2px solid var(--primary);outline-offset:2px}.suggestion-form button{justify-self:start;margin-top:12px}.suggestion-form button:disabled{opacity:.6;cursor:wait}#suggestion-status{min-height:1.6em;margin:0}.website-field{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.privacy-note{margin-top:18px;font-size:.88rem}@media(max-width:560px){.suggestion-form button{width:100%}}
+</style>
