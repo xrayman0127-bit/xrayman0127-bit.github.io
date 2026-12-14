@@ -516,6 +516,8 @@ async function readerSubmissionPage(request, env, slug) {
     '<meta property="og:type" content="article"><meta property="og:site_name" content="أصدقاء القراءة">',
     '<meta property="og:title" content="' + title + ' — ' + typeLabel + '">',
     '<meta property="og:description" content="' + description + '">',
+    '<meta property="og:url" content="' + escapeHtml(request.url) + '">',
+    '<link rel="canonical" href="' + escapeHtml(request.url) + '">',
     '<title>' + title + ' — ' + typeLabel + ' | أصدقاء القراءة</title>',
     '<style>',
     ':root{color-scheme:dark;--bg:#0b1c1b;--surface:#122927;--text:#f1eee5;--muted:#b7c6bf;--border:#31504a;--accent:#d9a441}',
