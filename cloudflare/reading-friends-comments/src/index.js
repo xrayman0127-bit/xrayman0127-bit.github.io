@@ -196,7 +196,7 @@ async function listComments(request, env) {
       const split = decoded.indexOf(":");
       const timeText = decoded.slice(0, split);
       const idText = decoded.slice(split + 1);
-      if (split < 1 || !/^\\d{1,16}$/.test(timeText) || !/^[a-f0-9]{32}$/.test(idText)) {
+      if (split < 1 || !/^\d{1,16}$/.test(timeText) || !/^[a-f0-9]{32}$/.test(idText)) {
         return json({ error: "مؤشر الصفحة غير صالح." }, 400);
       }
       const parsedTime = Number(timeText);
