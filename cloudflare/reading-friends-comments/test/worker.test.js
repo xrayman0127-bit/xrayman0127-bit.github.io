@@ -8,32 +8,50 @@ globalThis.crypto ??= webcrypto;
 function makeEnv() {
   const statements = [];
   const sessions = new Map();
+  const rateCounts = new Map();
+  const suggestions = new Map();
   const DB = {
     prepare(sql) {
       const statement = {
-        first: async () => sql.includes("sqlite_master") ? { tables_count: 4 } : null,
+        first: async () => sql.includes("sqlite_master") ? { tables_count: 5 } : null,
         bind(...values) {
           statements.push({ sql, values });
           return {
             sql,
             values,
             run: async () => {
+              if (sql.includes("INSERT INTO reader_suggestions")) {
+                suggestions.set(values[0], { id: values[0], title: values[1], category: values[2], details: values[3], nickname: values[4], status: "pending", created_at: values[5] });
+              }
+              if (sql.includes("DELETE FROM reader_suggestions")) suggestions.delete(values[0]);
+              if (sql.includes("UPDATE reader_suggestions")) {
+                const item = suggestions.get(values[2]);
+                if (item) { item.status = values[0]; item.moderated_at = values[1]; }
+              }
               if (sql.includes("INSERT INTO admin_sessions")) {
                 sessions.set(values[0], { csrf_token: values[1], expires_at: values[2] });
               }
               if (sql.includes("DELETE FROM admin_sessions")) sessions.delete(values[0]);
               return { meta: { changes: 1 } };
             },
-            first: async () => sql.includes("SELECT csrf_token, expires_at")
-              ? sessions.get(values[0]) || null
-              : null,
+            first: async () => {
+              if (sql.includes("RETURNING request_count")) {
+                const key = values[0] + ":" + values[1];
+                const count = (rateCounts.get(key) || 0) + 1;
+                rateCounts.set(key, count);
+                return { request_count: count };
+              }
+              return sql.includes("SELECT csrf_token, expires_at") ? sessions.get(values[0]) || null : null;
+            },
             all: async () => ({
               results: sql.includes("FROM comments WHERE article_path")
                 ? [
                     { id: "b".repeat(32), nickname: "قارئ", body: "تعليق أحدث", created_at: 2000 },
                     { id: "a".repeat(32), nickname: "قارئ آخر", body: "تعليق أقدم", created_at: 1000 },
                   ]
-                : [],
+                : sql.includes("FROM reader_suggestions")
+                  ? [...suggestions.values()].filter((item) => item.status === values[0])
+                  : [],
             }),
           };
         },
@@ -110,9 +128,10 @@ test("comment submission validates input before database writes", async () => {
 test("scheduled cleanup removes expired challenges and admin sessions", async () => {
   const { env, statements } = makeEnv();
   await worker.scheduled({}, env, {});
-  assert.equal(statements.length, 2);
+  assert.equal(statements.length, 3);
   assert.match(statements[0].sql, /DELETE FROM comment_challenges WHERE expires_at/);
   assert.match(statements[1].sql, /DELETE FROM admin_sessions WHERE expires_at/);
+  assert.match(statements[2].sql, /DELETE FROM suggestion_rate_limits WHERE window_start/);
 });
 
 test("admin login creates a signed, revocable session without returning secrets", async () => {
@@ -169,13 +188,68 @@ test("public comment pagination returns a stable base64url cursor", async () => 
   assert.equal(decoded, "2000:" + "b".repeat(32));
 });
 
-test("reader suggestions validate input before database writes", async () => {
+test("reader suggestions reject invalid input before touching D1", async () => {
   const { env, statements } = makeEnv();
   const response = await worker.fetch(new Request("https://api.example/api/suggestions", {
     method: "POST",
     headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
-    body: JSON.stringify({ title: "فكرة", category: "events", details: "اقتراح فعالية للقراء" }),
+    body: JSON.stringify({ title: "فكرة", category: "invalid", details: "اقتراح فعالية للقراء" }),
   }), env);
   assert.equal(response.status, 400);
   assert.equal(statements.length, 0);
+});
+
+test("reader suggestions accept valid data and enforce a persistent per-IP limit", async () => {
+  const { env, statements, rateCounts, suggestions } = makeEnv();
+  const submit = () => worker.fetch(new Request("https://api.example/api/suggestions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
+    body: JSON.stringify({ title: "اقتراح لقاء قراءة", category: "events", details: "تنظيم لقاء شهري لمناقشة كتاب اختاره الأعضاء", nickname: "قارئ" }),
+  }), env);
+  for (let i = 0; i < 5; i++) {
+    const response = await submit();
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).ok, true);
+  }
+  const blocked = await submit();
+  assert.equal(blocked.status, 429);
+  assert.equal(suggestions.size, 5);
+  assert.equal([...rateCounts.values()][0], 6);
+  assert.equal(statements.filter((entry) => entry.sql.includes("INSERT INTO reader_suggestions")).length, 5);
+});
+
+test("reader suggestion moderation requires a valid admin session and CSRF token", async () => {
+  const { env, suggestions } = makeEnv();
+  env.ADMIN_PASSWORD = "a".repeat(32);
+  env.SESSION_SECRET = "b".repeat(64);
+  const login = await worker.fetch(new Request("https://api.example/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: env.ADMIN_PASSWORD }),
+  }), env);
+  const loginData = await login.json();
+  const cookie = (login.headers.get("set-cookie") || "").split(";")[0];
+  const submit = await worker.fetch(new Request("https://api.example/api/suggestions", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.9" },
+    body: JSON.stringify({ title: "اقتراح كتاب", category: "books", details: "قراءة رواية ومناقشتها في المجموعة" }),
+  }), env);
+  assert.equal(submit.status, 201);
+  const [id] = suggestions.keys();
+  const unauthorized = await worker.fetch(new Request("https://api.example/api/admin/suggestions/" + id, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", cookie, "x-csrf-token": "wrong" },
+    body: JSON.stringify({ status: "implemented" }),
+  }), env);
+  assert.equal(unauthorized.status, 403);
+  const update = await worker.fetch(new Request("https://api.example/api/admin/suggestions/" + id, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", cookie, "x-csrf-token": loginData.csrf },
+    body: JSON.stringify({ status: "implemented" }),
+  }), env);
+  assert.equal(update.status, 200);
+  assert.equal(suggestions.get(id).status, "implemented");
+  const queue = await worker.fetch(new Request("https://api.example/api/admin/suggestions?status=implemented", { headers: { cookie } }), env);
+  assert.equal(queue.status, 200);
+  assert.equal((await queue.json()).suggestions.length, 1);
 });
