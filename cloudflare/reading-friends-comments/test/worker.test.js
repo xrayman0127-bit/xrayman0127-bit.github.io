@@ -261,6 +261,28 @@ test("public comment pagination returns a stable base64url cursor", async () => 
   assert.equal(decoded, "2000:" + "b".repeat(32));
 });
 
+test("public comment pagination accepts a generated cursor and rejects malformed cursors", async () => {
+  const { env, statements } = makeEnv();
+  const cursor = btoa("2000:" + "b".repeat(32))
+    .replace(/\\+/g, "-")
+    .replace(/\\//g, "_")
+    .replace(/=+$/g, "");
+  const response = await worker.fetch(new Request(
+    "https://api.example/api/comments?path=%2Fposts%2Ftest%2F&limit=1&before=" + cursor,
+  ), env);
+  const data = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(data));
+  const paginatedQuery = statements.find((entry) => entry.sql.includes("created_at < ?"));
+  assert.ok(paginatedQuery);
+  assert.deepEqual(paginatedQuery.values, ["/posts/test/", 2000, 2000, "b".repeat(32), 2]);
+
+  const invalidEnv = makeEnv().env;
+  const invalid = await worker.fetch(new Request(
+    "https://api.example/api/comments?path=%2Fposts%2Ftest%2F&before=" + btoa("not-a-cursor"),
+  ), invalidEnv);
+  assert.equal(invalid.status, 400);
+});
+
 test("reader suggestions reject invalid input before touching D1", async () => {
   const { env, statements } = makeEnv();
   const response = await worker.fetch(new Request("https://api.example/api/suggestions", {
