@@ -10,7 +10,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api", "/api/*"]
+    "run_worker_first": ["/api", "/api/*", "/library/*"]
   },
   "vars": {
     "ALLOWED_ORIGIN": "https://xrayman0127-bit.github.io",
