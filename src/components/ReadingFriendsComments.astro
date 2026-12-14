@@ -18,7 +18,7 @@ const apiEndpoint = "https://reading-friends-comments.xrayman0127-12c.workers.de
   import "../scripts/reading-friends-comments.js";
 </script>
 
-<style>
+<style is:global>
   .rf-comments {
     width: 100%;
     min-width: 0;
@@ -82,7 +82,7 @@ const apiEndpoint = "https://reading-friends-comments.xrayman0127-12c.workers.de
     background: var(--surface);
   }
   .rf-comments .rf-form-title { margin: 0 0 14px; color: var(--text-main); font-size: 1.05rem; }
-  .rf-comments .rf-form { display: grid; gap: 12px; min-width: 0; }
+  .rf-comments .rf-form { display: grid; gap: 12px; width: 100%; min-width: 0; align-items: stretch; }
   .rf-comments .rf-field { display: grid; gap: 6px; min-width: 0; }
   .rf-comments .rf-field label { color: var(--text-muted); font-size: .86rem; font-weight: 600; }
   .rf-comments .rf-field input,
@@ -133,5 +133,9 @@ const apiEndpoint = "https://reading-friends-comments.xrayman0127-12c.workers.de
   }
   @media (max-width: 520px) {
     .rf-comments .rf-comment, .rf-comments .rf-form-wrap { padding: 13px; }
+    .rf-comments .rf-form { gap: 10px; }
+    .rf-comments .rf-field input,
+    .rf-comments .rf-field textarea { width: 100%; font-size: 16px; }
+    .rf-comments .rf-submit { justify-self: stretch; width: 100%; }
   }
 </style>
