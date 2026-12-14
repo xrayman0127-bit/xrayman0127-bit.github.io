@@ -21,6 +21,14 @@ The Worker is isolated under `apps/reading-friends-api/`; it has its own name, D
 
 Public API endpoint: `https://reading-friends-comments.xrayman0127-12c.workers.dev`. Open the same-origin moderation panel at `https://reading-friends-comments.xrayman0127-12c.workers.dev/admin.html` after deployment. It supports password login, pending/approved/rejected filters, approve, reject, and permanent delete. The password and session-signing key are supplied as deployment secrets and are never embedded in the panel.
 
+## Reader suggestions
+
+- `POST /api/suggestions` — submit a private suggestion (title, category, details, optional nickname); submissions are rate-limited and held as `pending`.
+- `GET /api/admin/suggestions?status=pending` — authenticated moderation queue.
+- `PATCH /api/admin/suggestions/:id` — set `considering`, `implemented`, or `rejected` with `X-CSRF-Token`.
+- `DELETE /api/admin/suggestions/:id` — permanently delete with `X-CSRF-Token`.
+- Public form: `/suggestions/`; moderation: `/suggestions-admin.html`.
+
 ## Admin API
 
 - `POST /api/admin/login` — password login; issues an HttpOnly, Secure, SameSite=Strict session cookie and a CSRF token.
