@@ -5,137 +5,99 @@ const apiEndpoint = "https://reading-friends-comments.xrayman0127-12c.workers.de
 
 <div
   class="rf-comments"
-  data-rf-comments
-  data-api={apiEndpoint}
+  data-staticlayer
+  data-endpoint={apiEndpoint}
   data-article-path={articlePath}
+  data-host-context="xrayman0127-bit.github.io"
+  data-lang="ar"
+  data-theme="auto"
+  data-accent="#B69CFF"
+  data-accent-2="#B69CFF"
+  data-radius="16"
+  data-time-gate-ms="3000"
+  data-comments-sort="newest"
   dir="rtl"
   lang="ar"
->
-  <p class="rf-loading" role="status">جارٍ تحميل التعليقات…</p>
-</div>
+></div>
 
-<script>
-  import "../scripts/reading-friends-comments.js";
-</script>
+<script is:inline src="https://reading-friends-comments.xrayman0127-12c.workers.dev/widget.js" defer></script>
 
 <style is:global>
-  .rf-comments {
+  .rf-comments.sl-root {
+    --bg: var(--surface, #1D1C27);
+    --card: var(--surface, #1D1C27);
+    --border: rgba(182, 156, 255, .2);
+    --text: var(--text-main, #F4F1FA);
+    --muted: var(--text-muted, #AAA5B8);
+    --accent: #B69CFF;
+    --accent-2: #B69CFF;
     width: 100%;
-    min-width: 0;
     max-width: 100%;
-    color: var(--text-main);
-    font: inherit;
+    min-width: 0;
+    margin: 0;
     direction: rtl;
-    contain: layout style;
-  }
-  .rf-comments * { box-sizing: border-box; }
-  .rf-comments .rf-loading,
-  .rf-comments .rf-empty,
-  .rf-comments .rf-message {
-    margin: 0;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--text-muted);
-    background: var(--surface);
-    line-height: 1.8;
-  }
-  .rf-comments .rf-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    color: var(--text-muted);
-    font-size: .86rem;
-  }
-  .rf-comments .rf-list { display: grid; gap: 12px; min-width: 0; }
-  .rf-comments .rf-comment {
-    min-width: 0;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-  .rf-comments .rf-comment-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px 12px;
-    margin-bottom: 9px;
-  }
-  .rf-comments .rf-name { color: var(--text-main); font-weight: 700; }
-  .rf-comments .rf-date { color: var(--text-muted); font-size: .76rem; }
-  .rf-comments .rf-body {
-    margin: 0;
-    color: var(--text-main);
-    line-height: 1.9;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .rf-comments .rf-more-wrap { display: flex; justify-content: center; margin-top: 14px; }
-  .rf-comments .rf-form-wrap {
-    margin-top: 22px;
-    padding: 18px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-  .rf-comments .rf-form-title { margin: 0 0 14px; color: var(--text-main); font-size: 1.05rem; }
-  .rf-comments .rf-form { display: grid; gap: 12px; width: 100%; min-width: 0; align-items: stretch; }
-  .rf-comments .rf-field { display: grid; gap: 6px; min-width: 0; }
-  .rf-comments .rf-field label { color: var(--text-muted); font-size: .86rem; font-weight: 600; }
-  .rf-comments .rf-field input,
-  .rf-comments .rf-field textarea {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    padding: 11px 13px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    outline: none;
-    background: var(--bg);
+    text-align: right;
     color: var(--text-main);
     font: inherit;
-    font-size: .92rem;
   }
-  .rf-comments .rf-field textarea { min-height: 120px; resize: vertical; line-height: 1.8; }
-  .rf-comments .rf-field input:focus,
-  .rf-comments .rf-field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
-  .rf-comments .rf-submit,
-  .rf-comments .rf-more {
-    display: inline-flex;
-    min-height: 42px;
-    align-items: center;
-    justify-content: center;
-    padding: 9px 18px;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    background: var(--accent);
-    color: #102522;
-    font: inherit;
-    font-size: .88rem;
-    font-weight: 700;
-    cursor: pointer;
+
+  .rf-comments.sl-root.sl-theme-dark,
+  .rf-comments.sl-root.sl-theme-light {
+    --bg: var(--surface, #1D1C27);
+    --card: var(--surface, #1D1C27);
+    --border: rgba(182, 156, 255, .2);
+    --text: var(--text-main, #F4F1FA);
+    --muted: var(--text-muted, #AAA5B8);
+    --accent: #B69CFF;
+    --accent-2: #B69CFF;
   }
-  .rf-comments .rf-submit:disabled,
-  .rf-comments .rf-more:disabled { opacity: .55; cursor: wait; }
-  .rf-comments .rf-submit { justify-self: start; }
-  .rf-comments .rf-more { background: transparent; color: var(--accent); }
-  .rf-comments .rf-honeypot {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    overflow: hidden !important;
-    clip-path: inset(50%) !important;
-    white-space: nowrap !important;
+
+  .rf-comments.sl-root .sl-heading,
+  .rf-comments.sl-root .sl-comment,
+  .rf-comments.sl-root .sl-form,
+  .rf-comments.sl-root .sl-start {
+    direction: rtl;
+    text-align: right;
   }
+
+  .rf-comments.sl-root .sl-form-row {
+    flex-direction: row-reverse;
+  }
+
+  .rf-comments.sl-root .sl-submit {
+    color: #171321;
+    background: #B69CFF;
+    box-shadow: none;
+  }
+
+  .rf-comments.sl-root .sl-submit:hover {
+    filter: brightness(1.06);
+  }
+
+  .rf-comments.sl-root .sl-status[data-kind="ok"] {
+    color: #78C99A;
+  }
+
+  .rf-comments.sl-root .sl-status[data-kind="err"] {
+    color: #F08A8A;
+  }
+
+  .rf-comments.sl-root :focus-visible {
+    outline-color: #B69CFF;
+  }
+
   @media (max-width: 520px) {
-    .rf-comments .rf-comment, .rf-comments .rf-form-wrap { padding: 13px; }
-    .rf-comments .rf-form { gap: 10px; }
-    .rf-comments .rf-field input,
-    .rf-comments .rf-field textarea { width: 100%; font-size: 16px; }
-    .rf-comments .rf-submit { justify-self: stretch; width: 100%; }
+    .rf-comments.sl-root .sl-comment,
+    .rf-comments.sl-root .sl-form,
+    .rf-comments.sl-root .sl-start {
+      padding-inline: 13px;
+    }
+    .rf-comments.sl-root .sl-form-row {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .rf-comments.sl-root .sl-submit {
+      width: 100%;
+    }
   }
 </style>
